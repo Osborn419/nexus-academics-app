@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { profiles } from "@/db/schema";
@@ -19,6 +18,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { consumeRateLimit, rateLimitResponse, requestIp } from "@/lib/rate-limit";
+import { isSetupConfigured, setupTokenMatches } from "@/lib/setup-token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,12 +32,6 @@ function cookieOptions(request: Request) {
     maxAge: 30 * 86_400,
     secure: protocol === "https",
   };
-}
-
-function sameSecret(provided: string, expected: string): boolean {
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export async function POST(request: Request) {
@@ -96,12 +90,13 @@ export async function POST(request: Request) {
     if (await adminExists()) {
       return NextResponse.json({ error: "An administrator account already exists. Please sign in instead." }, { status: 403 });
     }
-    const expected = process.env.ADMIN_SETUP_TOKEN?.trim();
-    if (!expected || expected.length < 32) {
+    const expected = process.env.ADMIN_SETUP_TOKEN;
+    if (!isSetupConfigured(expected)) {
       return NextResponse.json({ error: "Owner setup is not configured. Set a long ADMIN_SETUP_TOKEN on the server first." }, { status: 503 });
     }
-    const provided = typeof payload.setupToken === "string" ? payload.setupToken : "";
-    if (!sameSecret(provided, expected)) {
+    // Whitespace pasted around the token is ignored on both sides; the compare
+    // itself stays constant-time and the token is never logged or returned.
+    if (!setupTokenMatches(payload.setupToken, expected)) {
       return NextResponse.json({ error: "Invalid owner setup token." }, { status: 403 });
     }
     const allowedEmails = [site.contact.email, site.contact.schoolEmail].map(normaliseEmail);
