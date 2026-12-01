@@ -135,7 +135,7 @@ accidentally" property. **CONFIRMED**
 | Owner's email/phone appear in the public footer | Deliberate contact info, but scrapable | Change `src/config/site.ts` if undesired |
 | Assistant needs `OPENAI_API_KEY` | Feature returns a clear "not switched on" 503 | Set the key when the assistant is wanted |
 | `ADMIN_SETUP_TOKEN` needed only once | If unset, setup returns 503 (safe) | Set it, bootstrap the owner, then remove it |
-| Old `scripts/seed.mjs` still present | Truncating script could be run by mistake | Delete after the new seeder is approved |
+| ~~Old `scripts/seed.mjs` present~~ | Was a truncating script | **Fixed** — removed (A5); `npm run seed` now points at the create-only seeder |
 
 ## 9. Verification performed
 

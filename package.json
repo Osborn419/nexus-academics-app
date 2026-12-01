@@ -9,7 +9,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "seed": "node scripts/seed.mjs",
+    "seed": "node scripts/seed-catalogue.mjs",
     "seed:plan": "node scripts/seed-catalogue.mjs",
     "seed:rehearse": "node scripts/seed-catalogue.mjs --rehearse",
     "seed:catalogue": "node scripts/seed-catalogue.mjs --execute",

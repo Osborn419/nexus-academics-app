@@ -24,7 +24,7 @@ Requirements: Node.js 22+, npm and PostgreSQL 14+.
 3. Create a PostgreSQL database and copy `.env.example` to `.env`. Set `DATABASE_URL` to your real database URL.
 4. Generate a private owner setup token: `openssl rand -hex 32`. Set `ADMIN_SETUP_TOKEN` only in your local `.env`.
 5. Create the tables: `npm run db:push`. Alternatively run the snapshot on a new, empty database: `psql "$DATABASE_URL" -f migrations/001_schema.sql`. Use **one** method, not both.
-6. Optional starter content: `npm run seed`. **Never run `node scripts/seed.mjs --reset` on a real database — it deletes data.**
+6. Starter content: `npm run seed:plan` (offline plan) then `npm run seed:catalogue` with `SEED_CONFIRM=yes`. The seeder is create-only: it never updates, truncates or deletes, and refuses to duplicate.
 7. Run `npm run dev`, open `http://localhost:3000/setup`, and enter your name, the configured owner email from `src/config/site.ts`, a password and the private setup token. This creates the only administrator. Delete the setup token afterward. To change your password, use `/profile`.
 
 For a permanent public installation, use the Vercel or self-hosted instructions in [DEPLOYMENT.md](DEPLOYMENT.md). The sandbox preview URL must never be used as the public site URL.
@@ -127,7 +127,7 @@ src/db/index.ts          PostgreSQL connection and TLS/pool settings
 src/lib/                 Authentication, grading, queries, uploads and calendar helpers
 src/config/site.ts       Founder identity and owner email allowlist
 src/proxy.ts             Same-origin protection for browser API mutations
-scripts/seed.mjs         Optional starter catalogue
+scripts/seed-catalogue.mjs  Create-only catalogue seeder (plan / rehearse / execute / rollback)
 scripts/seed-data/       Example revision content, not official UG material
 scripts/smoke.mjs        Non-destructive HTTP checks
 migrations/001_schema.sql  SQL schema snapshot for fresh installs

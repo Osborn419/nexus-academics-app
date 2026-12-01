@@ -182,6 +182,6 @@ select code, count(m.id) from courses c
   is explicit so the intent is visible in review.
 * **Flashcards, announcement and the "Study group" byline** are reproduced verbatim from
   `scripts/seed.mjs`. They are authored content, not academic data.
-* **The old `scripts/seed.mjs` must not be run** — it truncates and upserts (see
-  `docs/RECOVERY-REPORT.md`). It stays in the repo only for provenance; the new seeder replaces
-  it. Delete it only with approval.
+* **The old `scripts/seed.mjs` has been removed** (approved as A5). It truncated tables and
+  upserted rows; the create-only seeder replaces it. `npm run seed` now points at
+  `scripts/seed-catalogue.mjs`. It remains recoverable from git history if ever needed.
