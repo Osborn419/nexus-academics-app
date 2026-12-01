@@ -1,10 +1,11 @@
 import { getFileWithData } from "@/lib/queries";
 import { db } from "@/db";
 import { materials } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
-import { getCurrentProfile } from "@/lib/auth";
+import { eq } from "drizzle-orm";
+import { getCurrentProfile, isStaffRole } from "@/lib/auth";
 import { mimeFromFilename } from "@/lib/materials";
 import { isAllowedBlobUrl } from "@/lib/uploads";
+import { deniedStatus, resolveMaterialAccess } from "@/lib/resolve-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,13 +42,34 @@ export async function GET(
     return new Response("Bad request", { status: 400 });
   }
 
-  // Access check: the file must belong to a PUBLISHED material, or the
-  // requester must be the administrator. This runs before any bytes move.
-  const owner = await db.select({ id: materials.id }).from(materials)
-    .where(and(eq(materials.fileId, fileId), eq(materials.published, true))).limit(1);
+  // Access check BEFORE any bytes move: the owning material's access level
+  // (public / member / enrolled / licensed) + published flag decide, via the
+  // central resolveAccess() gate. Staff bypass every gate; orphaned files
+  // (no material row) are staff-only.
+  const profile = await getCurrentProfile();
+  const owner = await db
+    .select({
+      id: materials.id,
+      courseId: materials.courseId,
+      offeringId: materials.offeringId,
+      access: materials.access,
+      published: materials.published,
+    })
+    .from(materials)
+    .where(eq(materials.fileId, fileId))
+    .limit(1);
   if (!owner[0]) {
-    const profile = await getCurrentProfile();
-    if (profile?.role !== "admin") return new Response("File not found", { status: 404 });
+    if (!isStaffRole(profile?.role)) return new Response("File not found", { status: 404 });
+  } else {
+    const decision = await resolveMaterialAccess(owner[0], profile);
+    if (!decision.accessible) {
+      const status = deniedStatus(decision);
+      const message =
+        status === 404 ? "File not found"
+        : status === 401 ? "Sign in to access this file"
+        : "You do not have access to this file";
+      return new Response(message, { status });
+    }
   }
 
   const file = await getFileWithData(fileId);

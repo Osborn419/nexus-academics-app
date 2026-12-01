@@ -78,3 +78,29 @@ export function deniedStatus(decision: AccessDecision): number {
   if (decision.reason === "requires-sign-in") return 401;
   return 403;
 }
+
+/** The denial reasons that still allow the resource to be LISTED (locked). */
+export type LockReason = "requires-sign-in" | "requires-enrolment" | "requires-license";
+
+/** Lock badge reason for listings, or undefined when fully accessible. */
+export function lockReasonOf(decision: AccessDecision | undefined): LockReason | undefined {
+  if (!decision || decision.accessible || !decision.visible) return undefined;
+  // Type-level guarantee: a visible-but-denied decision always carries a lock reason.
+  return decision.reason;
+}
+
+/** Short human label describing what unlocks a denied resource. */
+export function accessRequirementLabel(reason: AccessDecision["reason"]): string {
+  switch (reason) {
+    case "requires-sign-in":
+      return "Sign in to access this resource";
+    case "requires-enrolment":
+      return "Enrol in this course to access this resource";
+    case "requires-license":
+      return "Requires specific access granted by an administrator";
+    case "unpublished":
+      return "This resource is not published";
+    default:
+      return "Access restricted";
+  }
+}

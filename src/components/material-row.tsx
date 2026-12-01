@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { BookOpenText, Download, Eye, ExternalLink, Presentation } from "lucide-react";
+import { BookOpenText, Download, Eye, ExternalLink, Lock, Presentation } from "lucide-react";
 import { KindBadge, WeekBadge } from "@/components/icons";
+import { LockBadge, type LockReason } from "@/components/access-lock";
 import { formatBytes, formatDate } from "@/lib/format";
 
 export interface MaterialView {
@@ -22,16 +23,20 @@ export function MaterialRow({
   material,
   courseCode,
   currentWeek,
+  lockReason,
 }: {
   material: MaterialView;
   courseCode?: string;
   currentWeek?: number;
+  /** Set when the viewer may SEE the material but not open it (visibility ≠ accessibility). */
+  lockReason?: LockReason;
 }) {
-  const isDeck = material.kind === "slides" && Boolean(material.content);
-  const hasText = Boolean(material.content) && !isDeck;
-  const hasFile = Boolean(material.fileId);
+  const locked = Boolean(lockReason);
+  const isDeck = !locked && material.kind === "slides" && Boolean(material.content);
+  const hasText = !locked && Boolean(material.content) && !isDeck;
+  const hasFile = !locked && Boolean(material.fileId);
   const detailHref = isDeck ? `/slides/${material.id}` : `/materials/${material.id}`;
-  const linkOnly = !material.content && !hasFile && Boolean(material.url);
+  const linkOnly = !locked && !material.content && !material.fileId && Boolean(material.url);
 
   return (
     <li className="group relative rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-white/20 hover:bg-white/[0.055] sm:p-5">
@@ -43,6 +48,7 @@ export function MaterialRow({
               week={material.week}
               current={currentWeek !== undefined && material.week === currentWeek}
             />
+            {lockReason ? <LockBadge reason={lockReason} /> : null}
             {courseCode ? (
               <span className="rounded-md bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-400">
                 {courseCode}
@@ -92,6 +98,16 @@ export function MaterialRow({
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {locked ? (
+            <Link
+              href={`/materials/${material.id}`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-200/90 ring-1 ring-amber-400/25 transition hover:bg-amber-400/20"
+            >
+              <Lock className="h-4 w-4" />
+              How to unlock
+            </Link>
+          ) : null}
+
           {isDeck ? (
             <Link
               href={`/slides/${material.id}`}
@@ -131,7 +147,7 @@ export function MaterialRow({
             </>
           ) : null}
 
-          {material.url ? (
+          {!locked && material.url ? (
             <a
               href={material.url}
               target="_blank"

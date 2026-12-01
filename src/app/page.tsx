@@ -27,6 +27,9 @@ import {
   getSiteStats,
 } from "@/lib/queries";
 import { getSemesterStatus } from "@/lib/semester";
+import { getCurrentProfile } from "@/lib/auth";
+import { resolveMaterialsAccess } from "@/lib/resolve-access";
+import { lockReasonOf } from "@/lib/access-core";
 import { initials } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -70,6 +73,7 @@ export default async function HomePage() {
 
   const latestMaterials = materials.slice(0, 4);
   const featuredQuizzes = quizzes.filter((quiz) => quiz.published).slice(0, 4);
+  const accessDecisions = await resolveMaterialsAccess(latestMaterials, await getCurrentProfile());
 
   const statCards = [
     { label: "Courses", value: stats.courses, icon: Layers },
@@ -258,6 +262,7 @@ export default async function HomePage() {
                   material={material}
                   courseCode={courseMap.get(material.courseId)?.code}
                   currentWeek={status.focusWeek}
+                  lockReason={lockReasonOf(accessDecisions.get(material.id))}
                 />
               ))
             )}

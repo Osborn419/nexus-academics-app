@@ -22,6 +22,8 @@ import { formatDate } from "@/lib/format";
 import { getCurrentProfile } from "@/lib/auth";
 import { EnrolButton } from "@/components/enrol-button";
 import { getEnrolledCourseIds } from "@/lib/queries";
+import { resolveMaterialsAccess } from "@/lib/resolve-access";
+import { lockReasonOf } from "@/lib/access-core";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +58,7 @@ export default async function CourseDetailPage({
   const status = getSemesterStatus(semester);
   const profile = await getCurrentProfile();
   const enrolledIds = profile ? await getEnrolledCourseIds(profile.id) : new Set<number>();
+  const accessDecisions = await resolveMaterialsAccess(materials, profile);
   const todayWeek = status.phase === "teaching" ? status.currentWeek : undefined;
   const quizzes = allQuizzes.filter((quiz) => quiz.courseId === course.id && quiz.published);
   const accent = accentMeta(course.accent);
@@ -163,7 +166,12 @@ export default async function CourseDetailPage({
                   </div>
                   <ul className="mt-3 space-y-3">
                     {items.map((material) => (
-                      <MaterialRow key={material.id} material={material} currentWeek={todayWeek} />
+                      <MaterialRow
+                        key={material.id}
+                        material={material}
+                        currentWeek={todayWeek}
+                        lockReason={lockReasonOf(accessDecisions.get(material.id))}
+                      />
                     ))}
                   </ul>
                 </div>

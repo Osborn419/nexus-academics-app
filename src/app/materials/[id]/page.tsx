@@ -5,6 +5,8 @@ import { KindBadge, WeekBadge } from "@/components/icons";
 import { getCourseById, getFileMeta, getMaterialById } from "@/lib/queries";
 import { getCurrentProfile } from "@/lib/auth";
 import { BookmarkButton } from "@/components/bookmark-button";
+import { LockedPanel } from "@/components/access-lock";
+import { resolveMaterialAccess } from "@/lib/resolve-access";
 import { renderMarkdown } from "@/lib/markdown";
 import { formatBytes, formatDate, slugify } from "@/lib/format";
 
@@ -31,16 +33,24 @@ export default async function MaterialPage({
   if (!material) notFound();
 
   const profile = await getCurrentProfile();
+
+  // Central access gate: the material stays VISIBLE (title, description,
+  // metadata) but its content, previews and downloads stay locked until the
+  // viewer satisfies the access level.
+  const decision = await resolveMaterialAccess(material, profile);
+  if (!decision.visible) notFound();
+  const accessible = decision.accessible;
+
   const [course, file] = await Promise.all([
     getCourseById(material.courseId),
-    material.fileId ? getFileMeta(material.fileId) : Promise.resolve(null),
+    accessible && material.fileId ? getFileMeta(material.fileId) : Promise.resolve(null),
   ]);
 
   const lowerName = file?.filename.toLowerCase() ?? "";
   const isPdf = file ? file.mimeType === "application/pdf" || lowerName.endsWith(".pdf") : false;
   const isImage = file ? file.mimeType.startsWith("image/") : false;
   const isVideo = file ? file.mimeType.startsWith("video/") : false;
-  const isDeck = material.kind === "slides" && Boolean(material.content);
+  const isDeck = accessible && material.kind === "slides" && Boolean(material.content);
 
   return (
     <div className="space-y-8 pt-6">
@@ -100,7 +110,7 @@ export default async function MaterialPage({
             </>
           ) : null}
           {profile ? <BookmarkButton materialId={material.id} compact={false} /> : null}
-          {material.url ? (
+          {accessible && material.url ? (
             <a
               href={material.url}
               target="_blank"
@@ -112,6 +122,14 @@ export default async function MaterialPage({
           ) : null}
         </div>
       </header>
+
+      {!decision.accessible ? (
+        <LockedPanel
+          reason={decision.reason}
+          courseHref={course ? `/courses/${slugify(course.code)}` : undefined}
+          signedIn={Boolean(profile)}
+        />
+      ) : null}
 
       {file && isPdf ? (
         <div className="space-y-2">
@@ -156,7 +174,7 @@ export default async function MaterialPage({
         </div>
       ) : null}
 
-      {material.content ? (
+      {accessible && material.content ? (
         <article className="rounded-3xl border border-white/10 bg-white/[0.03] px-6 py-8 sm:px-10">
           <div
             className="note-body max-w-none"

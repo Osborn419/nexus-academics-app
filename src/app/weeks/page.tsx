@@ -11,6 +11,8 @@ import {
   getWeekCounts,
 } from "@/lib/queries";
 import { getCurrentProfile } from "@/lib/auth";
+import { resolveMaterialsAccess } from "@/lib/resolve-access";
+import { lockReasonOf } from "@/lib/access-core";
 import { ProgressToggle } from "@/components/progress-toggle";
 import { getSemesterStatus, weekRange } from "@/lib/semester";
 import { formatWeekRange } from "@/lib/format";
@@ -47,6 +49,10 @@ export default async function WeeksPage({
     getCurrentProfile(),
   ]);
   const progressRows = profile ? await getProgressWeeks(profile.id) : [];
+  const accessDecisions = await resolveMaterialsAccess(
+    rows.map((row) => row.material),
+    profile,
+  );
   const doneKeys = new Set(progressRows.map((row) => `${row.courseId}:${row.week}`));
 
   const courseMap = new Map(courses.map((course) => [course.id, course]));
@@ -177,6 +183,7 @@ export default async function WeeksPage({
                     key={material.id}
                     material={material}
                     currentWeek={todayWeek ?? undefined}
+                    lockReason={lockReasonOf(accessDecisions.get(material.id))}
                   />
                 ))}
               </ul>

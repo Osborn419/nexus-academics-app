@@ -2,6 +2,9 @@ import Link from "next/link";
 import { FileStack, Search, SlidersHorizontal } from "lucide-react";
 import { MaterialRow } from "@/components/material-row";
 import { getCourses, getSemesterConfig, searchMaterials } from "@/lib/queries";
+import { getCurrentProfile } from "@/lib/auth";
+import { resolveMaterialsAccess } from "@/lib/resolve-access";
+import { lockReasonOf } from "@/lib/access-core";
 import { getSemesterStatus } from "@/lib/semester";
 import { kindMeta, materialKinds } from "@/lib/materials";
 
@@ -30,6 +33,10 @@ export default async function MaterialsPage({
   });
   const courseCodeById = new Map(courses.map((item) => [item.id, item.code]));
   const todayWeek = status.phase === "teaching" ? status.currentWeek : undefined;
+  const decisions = await resolveMaterialsAccess(
+    results.map((row) => row.material),
+    await getCurrentProfile(),
+  );
 
   const selectClass =
     "rounded-xl border border-white/12 bg-canvas/70 px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20";
@@ -124,6 +131,7 @@ export default async function MaterialsPage({
               material={row.material}
               courseCode={courseCodeById.get(row.material.courseId) ?? row.courseCode}
               currentWeek={todayWeek}
+              lockReason={lockReasonOf(decisions.get(row.material.id))}
             />
           ))}
         </ul>

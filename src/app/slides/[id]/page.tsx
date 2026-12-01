@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Download, ExternalLink, Presentation } from "lucide-react";
 import { SlideDeck } from "@/components/slide-deck";
 import { getCourseById, getMaterialById } from "@/lib/queries";
+import { getCurrentProfile } from "@/lib/auth";
+import { resolveMaterialAccess } from "@/lib/resolve-access";
 import { slugify } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +35,12 @@ export default async function SlidePage({
   const { id } = await params;
   const material = await getMaterialById(Number(id));
   if (!material) notFound();
+
+  // Central access gate: locked viewers land on the material page, which
+  // explains exactly what unlocks the deck.
+  const decision = await resolveMaterialAccess(material, await getCurrentProfile());
+  if (!decision.visible) notFound();
+  if (!decision.accessible) redirect(`/materials/${material.id}`);
 
   const course = await getCourseById(material.courseId);
   const slides = material.content ? splitSlides(material.content) : [];

@@ -14,6 +14,8 @@ import {
 import { MaterialRow } from "@/components/material-row";
 import { MarkAllReadButton } from "@/components/profile-forms";
 import { getCurrentProfile } from "@/lib/auth";
+import { resolveMaterialsAccess } from "@/lib/resolve-access";
+import { lockReasonOf } from "@/lib/access-core";
 import {
   getAssignments,
   getAttempts,
@@ -53,6 +55,10 @@ export default async function DashboardPage() {
       getSemesterConfig(),
       getCourses(),
     ]);
+  const bookmarkDecisions = await resolveMaterialsAccess(
+    bookmarked.map((row) => row.material),
+    profile,
+  );
   const status = getSemesterStatus(semester);
 
   const quizMap = new Map(quizzes.map((quiz) => [quiz.id, quiz]));
@@ -238,7 +244,12 @@ export default async function DashboardPage() {
           <h2 className="flex items-center gap-2 text-lg font-semibold text-white"><FileUp className="hidden" /><Bookmark className="h-5 w-5 text-amber-400" /> Saved resources</h2>
           <ul className="mt-3 space-y-3">
             {bookmarked.slice(0, 6).map(({ material, courseCode }) => (
-              <MaterialRow key={material.id} material={material} courseCode={courseCode} />
+              <MaterialRow
+                key={material.id}
+                material={material}
+                courseCode={courseCode}
+                lockReason={lockReasonOf(bookmarkDecisions.get(material.id))}
+              />
             ))}
           </ul>
         </section>

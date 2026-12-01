@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveAccess, deniedStatus } from "../src/lib/access-core.ts";
+import {
+  resolveAccess,
+  deniedStatus,
+  lockReasonOf,
+  accessRequirementLabel,
+} from "../src/lib/access-core.ts";
 
 const anon = { isMember: false, isStaff: false, isEnrolled: false, hasLicense: false };
 const member = { ...anon, isMember: true };
@@ -58,4 +63,25 @@ test("unpublished resources are invisible to everyone except staff", () => {
 test("unknown access level fails closed", () => {
   const d = resolveAccess({ access: "mystery", published: true }, enrolled);
   assert.equal(d.accessible, false);
+});
+
+test("lockReasonOf maps decisions to listing badges", () => {
+  // Accessible → no lock badge.
+  assert.equal(lockReasonOf(resolveAccess(published("public"), anon)), undefined);
+  assert.equal(lockReasonOf(resolveAccess(published("enrolled"), enrolled)), undefined);
+  // Locked but visible → badge with the denial reason.
+  assert.equal(lockReasonOf(resolveAccess(published("member"), anon)), "requires-sign-in");
+  assert.equal(lockReasonOf(resolveAccess(published("enrolled"), member)), "requires-enrolment");
+  assert.equal(lockReasonOf(resolveAccess(published("licensed"), member)), "requires-license");
+  // Invisible (unpublished) or missing → never a badge.
+  assert.equal(lockReasonOf(resolveAccess({ access: "public", published: false }, member)), undefined);
+  assert.equal(lockReasonOf(undefined), undefined);
+});
+
+test("every denial reason has a human-readable requirement label", () => {
+  for (const reason of ["requires-sign-in", "requires-enrolment", "requires-license", "unpublished"]) {
+    const label = accessRequirementLabel(reason);
+    assert.equal(typeof label, "string");
+    assert.ok(label.length > 10);
+  }
 });
