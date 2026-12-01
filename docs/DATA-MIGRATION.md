@@ -9,7 +9,12 @@ Checked via the Vercel API on 2026-12-01, across **both** Vercel projects:
 | Project | Production deployments | Result |
 |---|---|---|
 | `nexus-academics-app` (current) | 1 (commit "Add files via upload") | **ERROR** — `NEXT_NO_VERSION` (repo contained only the ZIP) |
-| `nexuss-academics-a1ck` (old) | 3 (all "Add files via upload") | **ERROR** — `npm run build` exited 1 |
+| `nexuss-academics` (original) | 6 (a88e8f1, 43564b7, 0f28e37, 0c9c4d2, af6893b, 46ddc60) | **all ERROR** — first `NEXT_NO_VERSION`, rest `missing_pages_app` (`npm run build` exited 1) |
+| `nexuss-academics-a1ck`, `-qb9x`, `-pvmr` (duplicates) | 5 + others (all "Add files via upload") | **all ERROR** — same `missing_pages_app` |
+
+Full per-deployment table: `docs/SOURCE-DB-FORENSICS.md` §2.1. Note that Vercel
+expires errored deployments after 30 days, i.e. this evidence is purged around
+2026-12-23.
 
 **No Nexus Academics deployment has ever gone live.** Consequently no student has
 ever registered through a deployed website, and the `DATABASE_URL` stored in
@@ -40,12 +45,25 @@ A full sweep of every reachable store settled the question with evidence:
 | Google Drive | No database backups. Only two pre-app HTML prototypes from 17 Nov (`nexus-academics.html`, `nexus_academics_stage_1_7_master`). |
 | Gmail | **Neon welcome emails, 23 Nov 2026 08:33** (13 min after the old repo was created, provisioned via Vercel — `utm_campaign=onboarding_vercel`): Neon project **`winter-scene-33768626`**, org **`org-orange-forest-22244403`**. No emails from any other DB provider. |
 
-**Conclusion:** the original hosted database is Neon project `winter-scene-33768626`
-(what the sensitive Vercel `DATABASE_URL` almost certainly points to), possibly
-alongside a local Postgres (`app_db`) on the development machine. Since no
-deployment ever went live, any data in Neon came from local development runs;
-the authored catalogue itself is fully preserved in `scripts/seed-data/` in
-this repo and is recoverable even if Neon turns out to be empty.
+**Conclusion (corrected 2026-12-01 — see `docs/SOURCE-DB-FORENSICS.md`):**
+
+- **Confirmed:** a Neon project `winter-scene-33768626` exists, created
+  2026-11-23 08:33 UTC via a Vercel-attributed sign-up link, and it is the only
+  database-provider account besides the Supabase project created on 1 Dec.
+- **Confirmed:** no Vercel integration was ever installed, so the sensitive
+  `DATABASE_URL` (created by hand at 08:46:52 UTC the same morning) was pasted in
+  manually — not provisioned by Vercel.
+- **Inferred, not proven:** that this sealed URL points at
+  `winter-scene-33768626`. A local `app_db` fits the same timeline equally well.
+  Proving it needs a hostname read from inside Vercel or a Neon credential —
+  routes, and exactly which permission is missing, are in
+  `docs/SOURCE-DB-FORENSICS.md` §4.3 and §6.
+- **Confirmed:** all 11 production deployments of the original projects are
+  `ERROR`, so no deployed app ever queried a database. Any historical records
+  came from local development runs, and whether they exist at all is still
+  unknown.
+- The authored catalogue itself is fully preserved in `scripts/seed-data/` in
+  this repo and is recoverable even if Neon turns out to be empty.
 
 **Access limitation (explicit):** Arena has no Neon connector, the sandbox's
 network cannot reach Neon, and the GitHub token cannot write repo secrets
