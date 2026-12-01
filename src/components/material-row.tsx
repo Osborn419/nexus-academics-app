@@ -24,12 +24,15 @@ export function MaterialRow({
   courseCode,
   currentWeek,
   lockReason,
+  offeringLabel,
 }: {
   material: MaterialView;
   courseCode?: string;
   currentWeek?: number;
   /** Set when the viewer may SEE the material but not open it (visibility ≠ accessibility). */
   lockReason?: LockReason;
+  /** Label when the material belongs to ONE offering (e.g. "Sec A · First Semester 2026/2027"). */
+  offeringLabel?: string;
 }) {
   const locked = Boolean(lockReason);
   const isDeck = !locked && material.kind === "slides" && Boolean(material.content);
@@ -49,6 +52,11 @@ export function MaterialRow({
               current={currentWeek !== undefined && material.week === currentWeek}
             />
             {lockReason ? <LockBadge reason={lockReason} /> : null}
+            {offeringLabel ? (
+              <span className="rounded-md bg-violet-400/10 px-2 py-0.5 text-[11px] font-medium text-violet-300 ring-1 ring-violet-400/20">
+                {offeringLabel}
+              </span>
+            ) : null}
             {courseCode ? (
               <span className="rounded-md bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-400">
                 {courseCode}

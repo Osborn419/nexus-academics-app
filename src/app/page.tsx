@@ -27,6 +27,11 @@ import {
   getSiteStats,
 } from "@/lib/queries";
 import { getSemesterStatus } from "@/lib/semester";
+import {
+  getPublishedProgrammes,
+  getUniversityStats,
+  getUniversityTree,
+} from "@/lib/academics";
 import { getCurrentProfile } from "@/lib/auth";
 import { resolveMaterialsAccess } from "@/lib/resolve-access";
 import { lockReasonOf } from "@/lib/access-core";
@@ -38,14 +43,18 @@ export default async function HomePage() {
   const semester = await getSemesterConfig();
   const status = getSemesterStatus(semester);
 
-  const [courses, materials, quizzes, stats, weekRows, announcements] = await Promise.all([
-    getCourses(),
-    getAllMaterials(),
-    getQuizzes(),
-    getSiteStats(),
-    getMaterialsByWeek(status.focusWeek),
-    getAnnouncements(3),
-  ]);
+  const [courses, materials, quizzes, stats, weekRows, announcements, uniStats, uniTree, publishedProgrammes] =
+    await Promise.all([
+      getCourses(),
+      getAllMaterials(),
+      getQuizzes(),
+      getSiteStats(),
+      getMaterialsByWeek(status.focusWeek),
+      getAnnouncements(3),
+      getUniversityStats(),
+      getUniversityTree(),
+      getPublishedProgrammes(),
+    ]);
 
   const courseMap = new Map(courses.map((course) => [course.id, course]));
   const core = courses.filter((course) => course.track === "core");
@@ -176,6 +185,67 @@ export default async function HomePage() {
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Explore the university */}
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400/90">
+              University-wide
+            </p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              Explore the university
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-slate-400">
+              Nexus Academics is growing across {site.university}: browse colleges,
+              departments and degree programmes, and search the whole academic catalogue.
+            </p>
+          </div>
+          <Link
+            href="/programmes"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-300 hover:text-emerald-200"
+          >
+            Browse programmes <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            { label: "Colleges & schools", value: uniStats.colleges },
+            { label: "Departments", value: uniStats.departments },
+            { label: "Programmes", value: uniStats.programmes },
+            { label: "Course offerings", value: uniStats.offerings },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <p className="text-2xl font-semibold text-white">{stat.value}</p>
+              <p className="text-xs text-slate-400">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+
+        {publishedProgrammes.length > 0 ? (
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {publishedProgrammes.slice(0, 6).map((programme) => {
+              const department = uniTree.units.find((unit) => unit.id === programme.departmentId);
+              return (
+                <Link
+                  key={programme.id}
+                  href={`/programmes/${programme.slug}`}
+                  className="group rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-white/20 hover:bg-white/[0.055]"
+                >
+                  <GraduationCap className="h-5 w-5 text-emerald-300" />
+                  <p className="mt-2 font-semibold text-slate-100 group-hover:text-white">
+                    {programme.name}
+                  </p>
+                  {department ? (
+                    <p className="mt-0.5 text-xs text-slate-500">{department.name}</p>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </div>
+        ) : null}
       </section>
 
       {/* Courses */}

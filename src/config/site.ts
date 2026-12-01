@@ -30,6 +30,7 @@ export const site = {
 } as const;
 
 export const siteNav = [
+  { href: "/programmes", label: "Programmes" },
   { href: "/courses", label: "Courses" },
   { href: "/weeks", label: "This week" },
   { href: "/materials", label: "Library" },

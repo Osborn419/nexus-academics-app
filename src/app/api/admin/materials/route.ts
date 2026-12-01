@@ -164,7 +164,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Not authorised." }, { status: 401 });
-  let payload: { id?: number; title?: string; description?: string; url?: string; content?: string; week?: number | null; published?: boolean };
+  let payload: { id?: number; title?: string; description?: string; url?: string; content?: string; week?: number | null; published?: boolean; access?: string; offeringId?: number | null };
   try { payload = await request.json(); }
   catch { return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 }); }
   const id = Number(payload.id);
@@ -181,6 +181,16 @@ export async function PATCH(request: Request) {
   if (typeof payload.title !== "string" || payload.title.trim().length < 2) {
     return NextResponse.json({ error: "A title is required." }, { status: 400 });
   }
+  // Resource access permissions (hybrid model). Validated against the enum;
+  // omitted => unchanged.
+  const ACCESS_LEVELS = ["public", "member", "enrolled", "licensed"] as const;
+  let access: (typeof ACCESS_LEVELS)[number] | undefined;
+  if (payload.access !== undefined) {
+    if (!ACCESS_LEVELS.includes(payload.access as (typeof ACCESS_LEVELS)[number])) {
+      return NextResponse.json({ error: "Invalid access level." }, { status: 400 });
+    }
+    access = payload.access as (typeof ACCESS_LEVELS)[number];
+  }
   await db.update(materials).set({
     title: payload.title.trim().slice(0, 200),
     description: String(payload.description ?? "").trim().slice(0, 2000),
@@ -188,6 +198,7 @@ export async function PATCH(request: Request) {
     content: typeof payload.content === "string" ? payload.content.slice(0, 500_000) || null : undefined,
     week,
     published: payload.published === true,
+    ...(access !== undefined ? { access } : {}),
   }).where(eq(materials.id, id));
   return NextResponse.json({ ok: true });
 }

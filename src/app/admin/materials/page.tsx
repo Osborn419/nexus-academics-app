@@ -96,7 +96,7 @@ export default async function AdminMaterialsPage() {
                     {formatDate(material.createdAt)}
                   </td>
                    <td className="px-4 py-3">
-                     <MaterialEditor material={{ id: material.id, title: material.title, description: material.description, url: material.url, content: material.content, kind: material.kind, week: material.week, published: material.published }} />
+                     <MaterialEditor material={{ id: material.id, title: material.title, description: material.description, url: material.url, content: material.content, kind: material.kind, week: material.week, published: material.published, access: material.access }} />
                      <DeleteButton
                        endpoint={`/api/admin/materials?id=${material.id}`}
                       confirmMessage={`Delete "${material.title}"?`}

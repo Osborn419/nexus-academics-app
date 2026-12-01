@@ -17,6 +17,14 @@ import { getCurrentProfile } from "@/lib/auth";
 import { resolveMaterialsAccess } from "@/lib/resolve-access";
 import { lockReasonOf } from "@/lib/access-core";
 import {
+  getMyOfferingEnrolments,
+  getProfileAcademic,
+  getProgrammeLevels,
+  getPublishedProgrammes,
+  getRecommendedOfferings,
+} from "@/lib/academics";
+import { ProgrammeSelector } from "@/components/programme-selector";
+import {
   getAssignments,
   getAttempts,
   getBookmarkedMaterials,
@@ -60,6 +68,31 @@ export default async function DashboardPage() {
     profile,
   );
   const status = getSemesterStatus(semester);
+
+  // Academic identity + offering enrolments (university-wide model).
+  const [academic, publishedProgrammes, myOfferings] = await Promise.all([
+    getProfileAcademic(profile.id),
+    getPublishedProgrammes(),
+    getMyOfferingEnrolments(profile.id),
+  ]);
+  const programmeOptions = await Promise.all(
+    publishedProgrammes.map(async (programme) => ({
+      id: programme.id,
+      name: programme.name,
+      levels: (await getProgrammeLevels(programme.id)).map((level) => ({
+        rank: level.rank,
+        label: level.label,
+      })),
+    })),
+  );
+  const recommended =
+    academic?.curriculumId && academic?.levelRank
+      ? await getRecommendedOfferings(academic.curriculumId, academic.levelRank)
+      : [];
+  const enrolledOfferingIds = new Set(myOfferings.map((row) => row.offering.id));
+  const recommendedToShow = recommended.filter(
+    (row) => !enrolledOfferingIds.has(row.offering.id),
+  );
 
   const quizMap = new Map(quizzes.map((quiz) => [quiz.id, quiz]));
   const submittedIds = new Set(submissions.map((row) => row.assignment.id));
@@ -120,6 +153,76 @@ export default async function DashboardPage() {
             <p className="text-xs text-slate-400">{card.label}</p>
           </div>
         ))}
+      </section>
+
+      {/* Academic identity */}
+      <section className="space-y-4">
+        <ProgrammeSelector
+          programmes={programmeOptions}
+          current={{
+            programmeId: academic?.programmeId ?? null,
+            programmeName: academic?.programmeName ?? null,
+            levelRank: academic?.levelRank ?? null,
+            entryYear: academic?.entryYear ?? null,
+          }}
+        />
+
+        {myOfferings.length > 0 ? (
+          <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+            <h2 className="text-lg font-semibold text-white">My sections this term</h2>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {myOfferings.map(({ offering, term, course }) => (
+                <li key={offering.id} className="rounded-2xl border border-white/10 bg-canvas/40 p-4">
+                  <Link
+                    href={`/courses/${course.code.toLowerCase().replace(/\s+/g, "-")}`}
+                    className="font-mono text-xs text-emerald-300 hover:text-emerald-200"
+                  >
+                    {course.code}
+                  </Link>
+                  <p className="mt-0.5 truncate text-sm font-medium text-slate-100">{course.title}</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Section {offering.sectionLabel} · {term.name} {term.academicYear}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {recommendedToShow.length > 0 ? (
+          <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+            <h2 className="text-lg font-semibold text-white">Offerings for your level</h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Open sections this term for courses your curriculum requires.
+            </p>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {recommendedToShow.map(({ offering, course, requirement, electiveGroup }) => (
+                <li key={offering.id}>
+                  <Link
+                    href={`/courses/${course.code.toLowerCase().replace(/\s+/g, "-")}`}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-canvas/40 p-4 transition hover:border-white/20 hover:bg-white/[0.055]"
+                  >
+                    <span className="min-w-0">
+                      <span className="font-mono text-xs text-emerald-300">{course.code}</span>
+                      <span className="mt-0.5 block truncate text-sm font-medium text-slate-100">
+                        {course.title} · Sec {offering.sectionLabel}
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        requirement === "compulsory"
+                          ? "bg-emerald-400/10 text-emerald-300 ring-1 ring-emerald-400/25"
+                          : "bg-sky-400/10 text-sky-300 ring-1 ring-sky-400/25"
+                      }`}
+                    >
+                      {requirement === "compulsory" ? "Compulsory" : electiveGroup || "Elective"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">

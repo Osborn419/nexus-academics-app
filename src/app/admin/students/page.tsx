@@ -3,6 +3,7 @@ import { Users } from "lucide-react";
 import { desc, eq, sql } from "drizzle-orm";
 import { AdminNav } from "@/components/admin/nav";
 import { StudentActions } from "@/components/admin/simple-forms";
+import { RoleSelect } from "@/components/admin/university-forms";
 import { isAdminProfile, getSessionProfile } from "@/lib/admin-guard";
 import { db } from "@/db";
 import { attempts, profiles } from "@/db/schema";
@@ -16,6 +17,7 @@ export default async function AdminStudentsPage() {
   const profile = await getSessionProfile();
   if (!profile) redirect("/login?next=/admin/students");
   if (!(await isAdminProfile(profile))) redirect("/dashboard");
+  const viewerIsOwner = profile.role === "owner";
 
   const students = await db
     .select({
@@ -61,7 +63,7 @@ export default async function AdminStudentsPage() {
                 <td className="px-4 py-3">
                   <span className="block font-medium text-slate-100">
                     {student.displayName}
-                    {student.role === "admin" ? <span className="ml-2 rounded bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">admin</span> : null}
+                    {student.role !== "student" ? <span className="ml-2 rounded bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">{student.role}</span> : null}
                   </span>
                   <span className="text-xs text-slate-500">{student.name}</span>
                 </td>
@@ -69,11 +71,12 @@ export default async function AdminStudentsPage() {
                 <td className="px-4 py-3 text-xs text-slate-500">{formatDate(student.createdAt)}</td>
                 <td className="px-4 py-3 text-xs text-slate-400">{student.attempts}</td>
                 <td className="px-4 py-3">
-                  {student.role === "admin" ? (
-                    <span className="text-xs text-slate-600">Administrator</span>
-                  ) : (
-                    <StudentActions profileId={student.id} name={student.displayName} />
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <RoleSelect profileId={student.id} role={student.role} viewerIsOwner={viewerIsOwner} />
+                    {student.role === "student" ? (
+                      <StudentActions profileId={student.id} name={student.displayName} />
+                    ) : null}
+                  </div>
                 </td>
               </tr>
             ))}

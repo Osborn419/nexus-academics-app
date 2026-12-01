@@ -24,6 +24,7 @@ import { EnrolButton } from "@/components/enrol-button";
 import { getEnrolledCourseIds } from "@/lib/queries";
 import { resolveMaterialsAccess } from "@/lib/resolve-access";
 import { lockReasonOf } from "@/lib/access-core";
+import { getOfferingsForCourse, getProgrammesRequiringCourse } from "@/lib/academics";
 
 export const dynamic = "force-dynamic";
 
@@ -50,11 +51,19 @@ export default async function CourseDetailPage({
   const course = await getCourseByCode(code);
   if (!course) notFound();
 
-  const [materials, allQuizzes, semester] = await Promise.all([
+  const [materials, allQuizzes, semester, programmeLinks, offerings] = await Promise.all([
     getMaterialsByCourse(course.id),
     getQuizzes(),
     getSemesterConfig(),
+    getProgrammesRequiringCourse(course.id),
+    getOfferingsForCourse(course.id),
   ]);
+  const offeringLabelById = new Map(
+    offerings.map(({ offering, term }) => [
+      offering.id,
+      `Sec ${offering.sectionLabel} · ${term.name} ${term.academicYear}`,
+    ]),
+  );
   const status = getSemesterStatus(semester);
   const profile = await getCurrentProfile();
   const enrolledIds = profile ? await getEnrolledCourseIds(profile.id) : new Set<number>();
@@ -98,9 +107,12 @@ export default async function CourseDetailPage({
             <span className="rounded-lg bg-white/5 px-2.5 py-1 text-xs text-slate-400">
               {course.credits} credits
             </span>
-            <span className="rounded-lg bg-white/5 px-2.5 py-1 text-xs text-slate-400">
-              {course.track === "elective" ? "UGRC elective" : "Taken by everyone"}
-            </span>
+            {programmeLinks.length === 0 ? (
+              // Fallback while no programme requirements exist for this course.
+              <span className="rounded-lg bg-white/5 px-2.5 py-1 text-xs text-slate-400">
+                {course.track === "elective" ? "Elective" : "Core course"}
+              </span>
+            ) : null}
             {profile ? <EnrolButton courseId={course.id} enrolled={enrolledIds.has(course.id)} /> : null}
           </div>
 
@@ -130,6 +142,88 @@ export default async function CourseDetailPage({
           </div>
         </div>
       </header>
+
+      {/* Programme requirements: compulsory/elective is decided by each
+          programme's curriculum, never by a global flag on the course. */}
+      {programmeLinks.length > 0 ? (
+        <section>
+          <h2 className="text-xl font-semibold text-white">Part of these programmes</h2>
+          <p className="mt-1.5 text-sm text-slate-400">
+            How {course.code} counts depends on your programme&apos;s curriculum.
+          </p>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {programmeLinks.map((link) => (
+              <li key={`${link.programme.id}-${link.curriculumVersion}`}>
+                <Link
+                  href={`/programmes/${link.programme.slug}`}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-white/20 hover:bg-white/[0.055]"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-slate-100">
+                      {link.programme.name}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-slate-500">
+                      Level {link.levelRank * 100} · {link.curriculumVersion}
+                    </span>
+                  </span>
+                  <span
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                      link.requirement === "compulsory"
+                        ? "bg-emerald-400/10 text-emerald-300 ring-1 ring-emerald-400/25"
+                        : "bg-sky-400/10 text-sky-300 ring-1 ring-sky-400/25"
+                    }`}
+                  >
+                    {link.requirement === "compulsory" ? "Compulsory" : "Elective"}
+                    {link.electiveGroup ? ` · ${link.electiveGroup}` : ""}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* Offerings: the same course can run as several sections/periods. */}
+      {offerings.length > 0 ? (
+        <section>
+          <h2 className="text-xl font-semibold text-white">Offerings</h2>
+          <p className="mt-1.5 text-sm text-slate-400">
+            Sections of {course.code} across academic periods. Enrolment and schedules are
+            per offering; the materials below are shared course resources unless marked
+            for a specific section.
+          </p>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {offerings.map(({ offering, term }) => (
+              <li
+                key={offering.id}
+                className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-semibold text-slate-100">
+                    Section {offering.sectionLabel}
+                  </p>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      offering.status === "open"
+                        ? "bg-emerald-400/10 text-emerald-300 ring-1 ring-emerald-400/25"
+                        : "bg-white/5 text-slate-400 ring-1 ring-white/10"
+                    }`}
+                  >
+                    {offering.status === "open" ? "Open" : offering.status}
+                  </span>
+                </div>
+                <p className="mt-1 text-sm text-slate-400">
+                  {term.name} · {term.academicYear}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {offering.campus} campus
+                  {offering.lecturerName ? ` · ${offering.lecturerName}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section>
         <h2 className="text-xl font-semibold text-white">Learning materials</h2>
@@ -171,6 +265,11 @@ export default async function CourseDetailPage({
                         material={material}
                         currentWeek={todayWeek}
                         lockReason={lockReasonOf(accessDecisions.get(material.id))}
+                        offeringLabel={
+                          material.offeringId != null
+                            ? offeringLabelById.get(material.offeringId)
+                            : undefined
+                        }
                       />
                     ))}
                   </ul>
