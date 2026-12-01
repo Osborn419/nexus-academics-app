@@ -104,6 +104,41 @@ Each item is independent — approve any subset, in any order.
 Not requested and still explicitly on hold: merging PR #1, changing either Vercel `DATABASE_URL`,
 deleting the legacy project or any deployment, and pivoting to a new Supabase project.
 
+### A4/A7 — verified database identity (2026-12-01)
+
+A temporary build-time probe (no secret output: host, port, masked user, database name,
+row counts) settled the open question about what production actually connects to.
+
+- Production `DATABASE_URL` was created on 2026-11-23, **before** the Supabase project existed.
+  It pointed at `ep-morning-breeze-…pooler.c-8.us-east-2.aws.neon.tech` / `neondb` — an empty
+  Neon database, not the Supabase project holding the verified seed. That is why the live site
+  shows no catalogue content even though the seed is verified.
+- The Supabase password **cannot** be rotated from the SQL API: the connector runs as
+  `postgres`, which is not a superuser, so `ALTER ROLE postgres … PASSWORD` fails with
+  `42501 permission denied to alter role`. Only the dashboard can reset it.
+- A dedicated least-privilege role was attempted instead (`nexus_app`, granted only
+  `SELECT/INSERT/UPDATE/DELETE` on `public`). It cannot be used: Supavisor rejects it with
+  `tenant/user nexus_app.<ref> not found`, and the direct host `db.<ref>.supabase.co` is
+  IPv6-only (`ENETUNREACH` from the build network). The pooler serves **only** `postgres.<ref>`.
+  The experimental role was dropped afterwards.
+
+### Owner step (about two minutes) — closes A4 and A7 together
+
+1. Supabase → project `lreblnlicpiactqwgvle` → **Project Settings → Database → Reset database password**.
+   This is the rotation: the exposed password stops working immediately.
+2. Copy the **Connection pooling → Transaction** URI (host `aws-0-eu-west-2.pooler.supabase.com`,
+   port `6543`, user `postgres.lreblnlicpiactqwgvle`).
+3. Vercel → project `nexus-academics-app` → **Settings → Environment Variables** → edit
+   `DATABASE_URL` (production and preview) → paste the URI → save.
+4. **Redeploy** the production deployment so the new value is baked in.
+5. Verify: `https://nexus-academics-app.vercel.app/courses` lists the 7 seeded courses and
+   `/api/health` reports the database as reachable.
+
+Do **not** append `?sslmode=require` to the URI. The app applies TLS itself in
+`src/db/index.ts` (`ssl: { rejectUnauthorized: false }` for any non-local host); adding the
+parameter makes pg perform full chain verification against the pooler and the connection
+fails with `self-signed certificate in certificate chain` (observed in the build probe).
+
 ## 7. Recommended order once approved
 
 1. **A1** (rehearse) → read the printed counts; they must match §2 exactly.
