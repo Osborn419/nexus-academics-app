@@ -67,7 +67,10 @@ A full sweep of every reachable store settled the question with evidence:
 
 **Access limitation (explicit):** Arena has no Neon connector, the sandbox's
 network cannot reach Neon, and the GitHub token cannot write repo secrets
-(HTTP 403). The one credential hand-off that remains is copying the Neon
+(HTTP 403). The 2026-12-01 security review of the Actions workflow found it
+sound but *unnecessary* (see `docs/SOURCE-DB-FORENSICS.md` §8) — the hostname of
+the sealed variable can be established without any credential leaving Vercel.
+Retained for reference only; the credential hand-off would be copying the Neon
 connection string into GitHub's encrypted secrets — a web form, no terminal:
 *Neon console → project `winter-scene-33768626` → Connect → copy* (or Vercel →
 Storage → the database), then *GitHub repo → Settings → Secrets and variables →
@@ -81,12 +84,19 @@ its `--execute` mode is deliberately not wired up.
 Check these places **on your own computer / in your own dashboards** — never
 paste what you find into chat:
 
-1. **`.env.local` (and `.env`) in your project folder** — the folder where you
-   ran `npm run dev`. Look for the `DATABASE_URL=` line. This is the most
-   likely home of your data.
-2. **Vercel dashboard** — both projects: *Settings → Environment Variables →
-   DATABASE_URL → click the eye icon to reveal*. Do this for `nexus-academics-app`
-   **and** the old `nexuss-academics-a1ck` project (its variables may differ).
+1. **`.env.local` (and `.env`) in your project folder — start here.** This is the
+   folder where you ran `npm run dev`, so this file holds the database the app
+   actually talked to. Open it in Notepad / TextEdit (not a terminal), find the
+   line beginning `DATABASE_URL=`, and read only the part between `@` and the
+   next `/`. That single fragment tells us the provider. Do not copy the line.
+2. **Vercel dashboard — expect to be refused.** Both `DATABASE_URL` variables are
+   type **Sensitive**, which Vercel will not decrypt for anyone, owner included:
+   there is usually **no eye icon** on them. That is by design, not a mistake on
+   your side, and it is exactly why the value cannot be recovered. Glancing is
+   still useful for one datum: whether the row is labelled `Sensitive` (sealed)
+   or `Encrypted` (revealable). Only if it is *Encrypted* does the eye icon show
+   you a hostname — and even then, do not paste it anywhere. Note only the
+   provider word from the table below.
 3. **Identify the provider from the hostname** in that URL (you only need to
    tell me the *provider*, never the URL itself):
 

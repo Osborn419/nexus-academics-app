@@ -251,12 +251,32 @@ The inference is strong — sole provider, 13 minutes apart, one hand-entered
 variable — but it is *not proof*. A local `postgresql://postgres:postgres@127.0.0.1:5432/app_db`
 (which is what `scripts/seed.mjs` defaults to) would fit the same timeline.
 
+### 4.3a Correcting route B: where the glance actually works
+
+Vercel's `sensitive` variable type is write-only **for everyone, including the
+project owner**: there is no reveal control in the dashboard and the API returns
+`value: null`. Both legacy `DATABASE_URL` variables are `sensitive`. So "open
+Vercel and read the value" fails by design, and its failure proves nothing.
+
+What remains readable by the owner, without a terminal and without pasting
+anything:
+
+1. **`.env.local` in the folder where `npm run dev` was run.** This is the file the
+   app actually used in development, and therefore the most likely home of the
+   data. The fragment between `@` and the following `/` names the provider.
+2. **`console.neon.tech` with the same login used on 23 Nov.** The project
+   `winter-scene-33768626` will appear; its *Tables* view shows table names and
+   row counts directly. "Empty" vs "has tables, N rows in `profiles`" answers the
+   data question even if the host question stays open.
+3. **Vercel row label only** — `Sensitive` (sealed) vs `Encrypted` (revealable).
+   Useful as a datum; never as proof.
+
 ### 4.3 What would turn it into proof
 
 | Route | Requires | Status |
 |---|---|---|
 | **A.** Runtime read inside the legacy Vercel project printing **only** the hostname | One more deployment to the dead project, with `next` present so the preset's precheck passes | **Ready to run — awaiting your approval (§5)** |
-| **B.** You open Vercel → old project → *Settings → Environment Variables →* eye icon, and tell me only whether the host ends in `neon.tech` | your eyes, nothing pasted | not done; you've declined credential handling, and this is a read-only glance |
+| **B.** You look yourself and report one word | your eyes, nothing pasted | **chosen 2026-12-01**; see `docs/SOURCE-DB-FORENSICS.md` §4.4 for the corrected procedure — Vercel normally refuses to reveal `sensitive` values, so the productive glance is `.env.local` on the dev machine and the Neon console, not the Vercel eye icon |
 | **C.** Neon API / console: `GET /api/v2/projects` with an API key | a Neon credential + a Neon connector | **not available** (see §6) |
 
 Note that even a confirmed host proves only *which server*; whether it contains
