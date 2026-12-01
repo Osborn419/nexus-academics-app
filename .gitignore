@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env
+.env.*.local
+*.log
+*.tsbuildinfo
+.DS_Store
+coverage/
+public/downloads/*.zip

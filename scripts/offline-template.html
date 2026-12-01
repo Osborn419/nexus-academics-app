@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<title>Nexus Academics Offline</title>
+<style>
+:root{--bg:#05070d;--panel:#0a1220;--panel2:#101b2c;--line:rgba(148,163,184,.18);--text:#e6effc;--muted:#92a5bc;--green:#34d399;--cyan:#38bdf8;--amber:#fbbf24;--danger:#fb7185}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(circle at top,rgba(16,185,129,.13),transparent 32%),radial-gradient(circle at right,rgba(56,189,248,.11),transparent 30%),var(--bg);color:var(--text);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{width:min(1180px,100%);margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:20;background:rgba(5,7,13,.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:12px;min-height:72px;flex-wrap:wrap;padding:10px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:-.04em;font-size:19px;color:#fff;white-space:nowrap}
+.mark{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,#34d399,#0ea5e9);color:#05231e;display:grid;place-items:center;font-size:21px}
+.brand small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.16em;font-weight:700}
+nav{margin-left:auto;display:flex;gap:4px;overflow:auto;scrollbar-width:none;padding-bottom:2px}
+nav::-webkit-scrollbar{display:none}
+nav button,.btn{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);padding:9px 13px;border-radius:12px;cursor:pointer;white-space:nowrap;font-weight:700}
+nav button:hover,.btn:hover{background:rgba(255,255,255,.09)}
+nav button.active{background:linear-gradient(135deg,rgba(52,211,153,.2),rgba(56,189,248,.16));border-color:rgba(52,211,153,.38);color:#fff}
+main{padding:24px 0 64px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:22px;padding:18px}
+.hero{padding:clamp(24px,6vw,54px);position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(52,211,153,.14),transparent 45%,rgba(56,189,248,.13))}
+.hero>*{position:relative}
+h1{font-size:clamp(32px,7vw,58px);line-height:1.03;letter-spacing:-.06em;margin:0 0 12px;color:#fff}
+h2{font-size:27px;letter-spacing:-.035em;margin:0 0 12px;color:#fff}
+h3{font-size:19px;margin:0 0 8px;color:#fff}
+p{margin:.45rem 0}
+.lead{font-size:18px;color:#cddced;max-width:850px}
+.muted{color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(52,211,153,.28);background:rgba(52,211,153,.09);color:#a7f3d0;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+.grid{display:grid;gap:14px}
+.courses{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.stats{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+.stat{padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.stat b{display:block;font-size:25px;color:#fff}.stat span{color:var(--muted);font-size:12px}
+.split{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+.toolbar{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:18px 0}
+input,select,textarea{width:100%;background:rgba(3,8,16,.82);color:#fff;border:1px solid var(--line);border-radius:13px;padding:10px 12px;outline:none;min-width:0}
+input:focus,select:focus,textarea:focus{border-color:rgba(52,211,153,.7);box-shadow:0 0 0 3px rgba(52,211,153,.1)}
+label{display:block;color:var(--muted);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.list{display:grid;gap:10px}
+.item{padding:14px;border:1px solid var(--line);border-radius:17px;background:rgba(255,255,255,.035);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.item h3{font-size:17px}.item p{font-size:14px}
+.tag{display:inline-block;font-size:11px;font-weight:900;padding:3px 7px;border-radius:999px;background:rgba(56,189,248,.13);color:#bae6fd;border:1px solid rgba(56,189,248,.2);text-transform:uppercase;letter-spacing:.06em}
+.tag.green{background:rgba(52,211,153,.12);color:#a7f3d0;border-color:rgba(52,211,153,.25)}
+.tag.amber{background:rgba(251,191,36,.11);color:#fde68a;border-color:rgba(251,191,36,.25)}
+.primary{background:linear-gradient(135deg,#34d399,#0ea5e9);border:0;color:#05231e}
+.danger{background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.3);color:#fecdd3}
+.small{font-size:12px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.note{border-left:3px solid var(--amber);background:rgba(251,191,36,.08);padding:12px 14px;border-radius:0 14px 14px 0;color:#fde68a}
+.markdown{max-width:900px}.markdown h1,.markdown h2,.markdown h3{margin-top:1.3em}.markdown pre{white-space:pre-wrap;overflow:auto;background:#070c15;padding:12px;border:1px solid var(--line);border-radius:12px}.markdown table{width:100%;border-collapse:collapse;margin:12px 0;display:table}.markdown th,.markdown td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}.markdown th{background:rgba(255,255,255,.06)}.markdown code{background:#080e18;border:1px solid var(--line);border-radius:5px;padding:1px 4px}.markdown blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid var(--green);background:rgba(52,211,153,.06)}
+.deck{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:#070d17}.deck-body{min-height:280px;padding:26px}.deck-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:12px 16px;background:rgba(255,255,255,.03)}
+.dot{height:8px;width:8px;border-radius:50%;background:rgba(255,255,255,.2);border:0;padding:0;cursor:pointer}.dot.active{background:var(--green)}
+.option{width:100%;text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.035);padding:13px;border-radius:14px;cursor:pointer;margin:8px 0}.option.selected{border-color:rgba(52,211,153,.75);background:rgba(52,211,153,.13)}
+.answer{border-left:3px solid var(--green);background:rgba(52,211,153,.08);padding:12px;border-radius:0 12px 12px 0}
+.answer.bad{border-left-color:var(--danger);background:rgba(251,113,133,.08)}
+.progress{height:8px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}.progress>span{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--cyan))}
+footer{border-top:1px solid var(--line);background:rgba(3,6,12,.72);padding:22px 0;text-align:center;color:var(--muted)}
+.hide{display:none!important}
+@media(max-width:900px){.split{grid-template-columns:1fr}.bar{min-height:62px}.hero{padding:28px 20px}.card{padding:15px}}
+@media(max-width:640px){body{font-size:14px}h1{font-size:37px}nav{width:100%;margin-left:0}.item{align-items:stretch;flex-direction:column}}
+@media print{header,nav,footer,.toolbar{display:none!important}body{background:#fff;color:#000}.card{border:1px solid #ddd;background:#fff}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="logo"><span class="mark">N</span><span class="brand">Nexus Academics<small>Offline study platform</small></span></div>
+<nav id="nav">
+<button data-route="#/">Home</button>
+<button data-route="#/courses">Courses</button>
+<button data-route="#/library">Library</button>
+<button data-route="#/quizzes">Exams</button>
+<button data-route="#/flashcards">Flashcards</button>
+<button data-route="#/calendar">Calendar</button>
+<button data-route="#/progress">My progress</button>
+<button data-route="#/admin">Local admin</button>
+</nav>
+</div></header>
+<main class="wrap" id="app"></main>
+<footer><div class="wrap"><b>Nexus Academics</b> — created by Osborn Kobi Frimpong, Founder &amp; Developer.<br><span class="small">Offline HTML copy · no external network required · shared student data is not available offline.</span></div></footer>
+<script>
+(() => {
+const STORE='nexus-academics-offline-v1';
+const DATA=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("__DATA__"),c=>c.charCodeAt(0))));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=v=>JSON.parse(JSON.stringify(v));
+let memoryStore='';
+const canStore=(()=>{try{localStorage.setItem('__test','1');localStorage.removeItem('__test');return true}catch{return false}})();
+const load=()=>{const raw=canStore?localStorage.getItem(STORE):memoryStore;if(!raw)return null;try{return JSON.parse(raw)}catch{return null}};
+function save(){const raw=JSON.stringify(state);if(canStore)localStorage.setItem(STORE,raw);else memoryStore=raw}
+const seed={content:clone(DATA),user:{profile:'',enrolled:{},bookmarks:{},progress:{},attempts:[],notes:[],sessions:[]}};
+let state=load()||clone(seed);
+state.content=state.content||clone(DATA);
+state.user=Object.assign({},seed.user,state.user||{});
+const today=()=>new Date();
+const weekNumber=()=>{const s=new Date(state.content.semesterStart+'T00:00:00Z');const d=new Date();const diff=Math.floor((Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-s.getTime())/864e5);return Math.max(1,Math.floor(diff/7)+1)};
+const fmtDate=v=>new Date(v).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const slug=c=>c.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+const kindForFile=n=>({pdf:'pdf',doc:'document',docx:'document',ppt:'slides',pptx:'slides',xls:'spreadsheet',xlsx:'spreadsheet',csv:'spreadsheet',png:'image',jpg:'image',jpeg:'image',gif:'image',webp:'image',zip:'archive'})[String(n||'').toLowerCase().split('.').pop()]||'notes';
+const course=id=>state.content.courses.find(x=>x.id===id);
+const courseBySlug=s=>state.content.courses.find(x=>slug(x.code)===s||x.id===Number(s));
+const materialsFor=id=>state.content.materials.filter(m=>m.courseId===id);
+const quizzesFor=id=>state.content.quizzes.filter(q=>q.courseId===id);
+const routeParts=()=>{const h=location.hash.replace(/^#\/?/,'');return h?h.split('/'):[ '']};
+function renderSimpleMarkdown(text){
+  const lines=String(text||'').replace(/\r/g,'').split('\n');let out=[],inList=false,inTable=false,inCode=false;
+  const inline=x=>esc(x).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  for(const line of lines){
+    if(line.trim().startsWith('```')){if(inCode){out.push('</code></pre>');inCode=false}else{out.push('<pre><code>');inCode=true}continue}
+    if(inCode){out.push(esc(line)+'\n');continue}
+    if(/^\|.*\|$/.test(line.trim())){if(!inTable){out.push('<table>');inTable=true}if(!/^[\s|:-]+$/.test(line.trim()))out.push('<tr>'+line.trim().slice(1,-1).split('|').map(x=>'<td>'+inline(x.trim())+'</td>').join('')+'</tr>');continue}
+    if(inTable){out.push('</table>');inTable=false}
+    if(inList&&!/^[-*]\s/.test(line.trim())){out.push('</ul>');inList=false}
+    if(/^#\s+/.test(line)){out.push('<h1>'+inline(line.replace(/^#\s+/,''))+'</h1>');continue}
+    if(/^##\s+/.test(line)){out.push('<h2>'+inline(line.replace(/^##\s+/,''))+'</h2>');continue}
+    if(/^###\s+/.test(line)){out.push('<h3>'+inline(line.replace(/^###\s+/,''))+'</h3>');continue}
+    if(/^---+$/.test(line.trim())){out.push('<hr>');continue}
+    if(/^[-*]\s+/.test(line.trim())){if(!inList){out.push('<ul>');inList=true}out.push('<li>'+inline(line.trim().replace(/^[-*]\s+/,''))+'</li>');continue}
+    if(line.trim()){out.push('<p>'+inline(line)+'</p>')}
+  }
+  if(inList)out.push('</ul>');if(inTable)out.push('</table>');if(inCode)out.push('</code></pre>');
+  return out.join('');
+}
+function renderHtml(x){return x.startsWith('<')&&/<(h\d|p|ul|table)/i.test(x)?x:renderSimpleMarkdown(x)}
+function render(){const parts=routeParts();const page=parts[0]||'home';const app=document.querySelector('#app');document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.route.startsWith('#/'+page)&&page!=='home'||(page==='home'&&b.dataset.route==='#/')));
+  if(page==='courses')app.innerHTML=courses();
+  else if(page==='course')app.innerHTML=coursePage(parts[1]);
+  else if(page==='library')app.innerHTML=library();
+  else if(page==='material')app.innerHTML=materialPage(Number(parts[1]));
+  else if(page==='quizzes')app.innerHTML=quizzes();
+  else if(page==='quiz')app.innerHTML=quizPage(Number(parts[1]),Number(parts[2]||0));
+  else if(page==='result')app.innerHTML=resultPage(Number(parts[1]),Number(parts[2]));
+  else if(page==='flashcards')app.innerHTML=flashcards();
+  else if(page==='calendar')app.innerHTML=calendar();
+  else if(page==='progress')app.innerHTML=progressPage();
+  else if(page==='admin')app.innerHTML=admin();
+  else app.innerHTML=home();
+  bind();save();window.scrollTo({top:0,behavior:'instant'});
+}
+const countBy=(list,f)=>list.reduce((m,x)=>{const k=f(x);m[k]=(m[k]||0)+1;return m},{});
+function home(){
+  const weeks=state.content.weeks||13,current=weekNumber();
+  return `<section class="card hero"><span class="pill">Offline · Level 100 IT · University of Ghana</span><h1>Nexus Academics</h1><p class="lead">Your complete offline study hub: ${state.content.courses.length} courses, ${state.content.materials.length} resources, ${state.content.quizzes.length} assessments and ${state.content.flashcards.length} flashcards.</p><div class="row" style="margin-top:18px"><button class="btn primary" data-go="#/courses">Open courses</button><button class="btn" data-go="#/quizzes">Start practice</button><button class="btn" data-go="#/progress">My progress</button></div></section>
+  <div class="grid stats" style="margin-top:18px"><div class="stat"><b>${current}</b><span>Semester week</span></div><div class="stat"><b>${state.content.courses.length}</b><span>Courses</span></div><div class="stat"><b>${state.content.materials.length}</b><span>Resources</span></div><div class="stat"><b>${state.content.quizzes.length}</b><span>Tests</span></div><div class="stat"><b>${state.user.attempts.length}</b><span>Local attempts</span></div><div class="stat"><b>${Object.keys(state.user.progress).length}</b><span>Weeks done</span></div></div>
+  <section class="card" style="margin-top:18px"><h2>Week ${current} focus</h2><div class="list">${state.content.materials.filter(m=>m.week===current).slice(0,6).map(materialRow).join('')||'<p class="muted">No material tagged to the current week yet.</p>'}</div></section>
+  <section class="card" style="margin-top:18px"><h2>Announcements</h2>${state.content.announcements.map(a=>`<div class="item"><div><span class="tag green">${esc(a.title)}</span><p>${esc(a.body)}</p></div><span class="small muted">${fmtDate(a.createdAt)}</span></div>`).join('')||'<p class="muted">No announcements.</p>'}</section>
+  <div class="note" style="margin-top:18px"><b>What this file can and cannot do.</b> It contains written materials, slides, tests and flashcards for personal offline study. It does not provide shared accounts, shared forum, assignment upload, central scores or server-protected exam security. Your progress is saved only on this device and browser.</div>`;
+}
+function courses(){
+  return `<h1>Courses</h1><p class="muted">Five core courses, plus one UGRC elective. Search below.</p><div class="toolbar"><input id="courseSearch" placeholder="Search DCIT, STAT, ECON, UGRC…"><select id="courseFilter"><option value="">All courses</option><option value="core">Core</option><option value="elective">UGRC elective</option></select></div><div class="grid courses" id="courseGrid"></div>`;
+}
+function courseCards(filter='') {
+  const search=(document.querySelector('#courseSearch')?.value||'').toLowerCase();
+  return state.content.courses.filter(c=>!filter||c.track===filter).filter(c=>!search||(c.code+' '+c.title+' '+c.summary).toLowerCase().includes(search)).map(c=>{
+    const en=state.user.enrolled[c.id],done=c.weeks?Object.entries(state.user.progress).filter(([k])=>k.startsWith(c.id+':')).length:0;const pct=Math.round(done/Math.max(1,state.content.weeks||13)*100);
+    return `<article class="card"><div class="row"><span class="tag green">${esc(c.code)}</span>${en?'<span class="tag">Enrolled</span>':''}</div><h2 style="font-size:21px;margin:8px 0 4px">${esc(c.title)}</h2><p class="muted">${esc(c.summary||'')}</p><div class="row" style="margin-top:12px"><button class="btn primary" data-go="#/course/${slug(c.code)}">Open</button><button class="btn" data-enrol="${c.id}">${en?'Unenrol':'Enrol'}</button></div><div class="progress" style="margin-top:12px"><span style="width:${pct}%"></span></div><div class="small muted">${done} of ${state.content.weeks||13} weeks · ${materialsFor(c.id).length} resources · ${quizzesFor(c.id).length} tests</div></article>`;
+  }).join('')||'<p class="muted">No matching course.</p>';
+}
+function coursePage(s){
+  const c=courseBySlug(s);if(!c)return`<h1>Course not found</h1>`;const mats=materialsFor(c.id).sort((a,b)=>(b.week||0)-(a.week||0));const qu=quizzesFor(c.id);const fc=state.content.flashcards.filter(x=>x.courseId===c.id);
+  const weekList=Array.from(new Set(mats.map(x=>x.week).filter(Boolean))).sort((a,b)=>a-b);
+  return `<button class="btn" data-go="#/courses">← All courses</button><section class="card hero" style="padding:28px;margin-top:12px"><span class="pill">${esc(c.code)} · ${c.track==='core'?'Core':'UGRC elective'}</span><h1 style="font-size:clamp(30px,5vw,45px)">${esc(c.title)}</h1><div class="markdown">${renderHtml(c.descriptionHtml||c.description||c.summary)}</div><div class="row"><button class="btn primary" data-enrol="${c.id}">${state.user.enrolled[c.id]?'Enrolled':'Enrol here'}</button>${qu[0]?`<button class="btn" data-go="#/quiz/${qu[0].id}">Take first test</button>`:''}</div></section>
+  <div class="grid" style="margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <section class="card"><h2>Weekly material</h2><div class="list">${[...(weekList.length?weekList:[null])].map(w=>{const items=mats.filter(x=>(x.week||null)===w);const done=w?state.user.progress[c.id+':'+w]:false;return `<div class="item"><div><h3>${w?'Week '+w:'General resources'}</h3><p class="muted small">${items.length} item${items.length===1?'':'s'}</p></div><div class="row">${w?`<button class="btn" data-progress="${c.id}:${w}">${done?'Completed':'Mark week'}</button>`:''}</div><div class="list" style="margin-top:10px">${items.map(materialRow).join('')}</div></div>`}).join('')}</div></section>
+    <section class="card"><h2>Tests</h2><div class="list">${qu.map(q=>`<div class="item"><div><span class="tag ${q.mode==='exam'?'amber':''}">${q.mode==='exam'?'Formal exam':'Practice'}</span><h3>${esc(q.title)}</h3><p class="muted small">${q.questions.length} questions · ${q.timeLimitMinutes} min</p></div><button class="btn primary" data-go="#/quiz/${q.id}">Open</button></div>`).join('')||'<p class="muted">No test for this course.</p>'}</div></section>
+    <section class="card"><h2>Study set</h2><p class="muted">${fc.length} flashcards available for this course.</p><button class="btn" data-go="#/flashcards/${c.id}">Open flashcards</button></section>
+  </div>`;
+}
+function materialRow(m){const c=course(m.courseId);return '<div class="item"><div><div class="row"><span class="tag">' + esc(m.kind) + '</span>' + (m.week?'<span class="tag green">W'+m.week+'</span>':'') + (c?'<span class="tag">' + esc(c.code) + '</span>':'') + (m.fileData?'<span class="tag amber">File attached</span>':'') + '</div><h3>' + esc(m.title) + '</h3><p class="muted">' + esc(m.desc||'') + '</p></div><button class="btn" data-go="#/material/'+m.id+'">Open</button></div>'}
+function library(){
+ return `<h1>Resource library</h1><div class="toolbar"><input id="libSearch" placeholder="Search title, topic or description"><select id="libCourse"><option value="">All courses</option>${state.content.courses.map(c=>`<option value="${c.id}">${esc(c.code)}</option>`).join('')}</select><select id="libKind"><option value="">All types</option>${Array.from(new Set(state.content.materials.map(x=>x.kind))).map(k=>`<option>${esc(k)}</option>`).join('')}</select><select id="libWeek"><option value="">Any week</option>${Array.from({length:state.content.weeks||13},(_,i)=>`<option>${i+1}</option>`).join('')}</select></div><div class="list" id="libResults"></div>`;
+}
+function libraryRows(){
+ const search=(document.querySelector('#libSearch')?.value||'').toLowerCase(),c=document.querySelector('#libCourse')?.value,k=document.querySelector('#libKind')?.value,w=document.querySelector('#libWeek')?.value;
+ return state.content.materials.filter(m=>(!c||String(m.courseId)===c)&&(!k||m.kind===k)&&(!w||String(m.week||'')===w)&&(!search||(m.title+' '+(m.desc||'')+' '+(course(m.courseId)?.code||'')).toLowerCase().includes(search))).sort((a,b)=>(b.week||0)-(a.week||0)||(b.id-a.id)).map(materialRow).join('')||'<p class="muted">No matching material.</p>';
+}
+const formatBytes=n=>{n=Number(n||0);if(n<1024)return n+' B';const u=['KB','MB','GB'];let x=n/1024,i=0;while(x>=1024&&i<u.length-1){x/=1024;i++}return Math.round(x*10)/10+' '+u[i]};
+function materialPage(id){
+ const m=state.content.materials.find(x=>x.id===id);if(!m)return'<h1>Resource not found</h1>';const c=course(m.courseId);const slides=m.slides||[];
+ return `<button class="btn" data-go="${c?'#/course/'+slug(c.code):'#/library'}">← Back</button>
+ <article class="card" style="margin-top:12px"><div class="row"><span class="tag green">${esc(c?.code||'Course')}</span><span class="tag">${esc(m.kind)}</span>${m.week?`<span class="tag amber">Week ${m.week}</span>`:''}${state.user.bookmarks[m.id]?'<span class="tag">Saved</span>':''}</div><h1 style="font-size:34px;margin:12px 0">${esc(m.title)}</h1><p class="muted lead">${esc(m.desc||'')}</p><div class="row"><button class="btn" data-bookmark="${m.id}">${state.user.bookmarks[m.id]?'Remove bookmark':'Bookmark'}</button>${m.link?`<a class="btn primary" href="${esc(m.link)}" target="_blank" rel="noopener">Open link</a>`:''}${m.fileData?`<button class="btn primary" data-attached="${m.id}">Save / open file</button>`:''}${m.week?`<button class="btn" data-progress="${m.courseId}:${m.week}">Mark this week</button>`:''}</div></article>
+ ${m.fileData?`<section class="card" style="margin-top:12px"><h2>Attached file</h2><p>${esc(m.fileName||'File')} · ${formatBytes(m.fileSize)} · ${esc(m.fileMime||'file')}</p><p class="muted small">This file was embedded when the offline app was built. The Save button recreates the original file on this device.</p></section>`:''}
+ ${slides.length?`<div class="deck" style="margin-top:18px"><div class="deck-body markdown" id="slideBody">${slides[Number(window.__slide||0)]||''}</div><div class="deck-foot"><button class="btn" id="slidePrev">← Previous</button><div class="row" id="slideDots">${slides.map((_,i)=>`<button class="dot ${i===Number(window.__slide||0)?'active':''}" data-slide="${i}"></button>`).join('')}</div><span class="muted small">${Number(window.__slide||0)+1} / ${slides.length}</span><button class="btn" id="slideNext">Next →</button></div></div>`:`<section class="card markdown" style="margin-top:18px">${renderHtml(m.html||m.plain||'This resource has no written body.')}</section>`}`;
+}
+function quizzes(){
+ return `<h1>Practice tests and offline exams</h1><p class="muted">Questions are shuffled each sitting and marking happens on this device. Because this is an offline HTML file, answer data is embedded in the file and must not be treated as secure.</p><div class="grid courses">${state.content.quizzes.map(q=>{const c=course(q.courseId);const pts=q.questions.reduce((s,x)=>s+x.points,0);return `<article class="card"><div class="row"><span class="tag green">${esc(c?.code||'')}</span><span class="tag ${q.mode==='exam'?'amber':''}">${q.mode==='exam'?'Formal exam':'Practice'}</span></div><h2 style="font-size:22px;margin:8px 0 4px">${esc(q.title)}</h2><p class="muted">${esc(q.desc||'')}</p><p class="small muted">${q.questions.length} questions · ${q.timeLimitMinutes} minutes · ${pts} points</p><button class="btn primary" data-go="#/quiz/${q.id}">Start test</button></article>`}).join('')}</div>`;
+}
+let quizRun=null;
+function startQuiz(id,attempt){
+ const q=state.content.quizzes.find(x=>x.id===id);if(!q)return;const questions=[...q.questions].sort(()=>Math.random()-.5).map(x=>({...x,shuffled:[...x.options].sort(()=>Math.random()-.5)}));
+ quizRun={quiz:q,id,questions,index:0,started:Date.now(),answers:{},submitting:!!attempt?.submitting,existing:attempt||null,remaining:q.timeLimitMinutes*60};
+ clearInterval(window.__timer);if(!attempt?.existing){window.__timer=setInterval(()=>{if(!quizRun)return;quizRun.remaining--;renderTimer();if(quizRun.remaining<=0)submitQuiz()},1000)}
+ saveRun();render();
+}
+function saveRun(){if(quizRun)sessionStorage.setItem('nexus-offline-run',JSON.stringify(quizRun))}
+function renderTimer(){const x=document.querySelector('#timer');if(x&&quizRun){const m=Math.floor(Math.max(0,quizRun.remaining)/60),s=Math.max(0,quizRun.remaining)%60;x.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;x.style.color=quizRun.remaining<60?'var(--danger)':''}}
+ function optionHtml(item, selected) {
+   if (item.type === 'short') {
+     return '<textarea id="shortAnswer" rows="4">' + esc(selected || '') + '</textarea>';
+   }
+   const controls = item.type === 'boolean' ? ['True', 'False'] : (item.shuffled || []);
+   return controls.map(function (x) {
+     let isSelected = false;
+     if (item.type === 'multiple') isSelected = Array.isArray(selected) && selected.includes(x);
+     else isSelected = selected === x;
+     return '<button class="option' + (isSelected ? ' selected' : '') + '" data-answer="' + esc(x) + '">' + esc(x) + '</button>';
+   }).join('');
+ }
+ function quizPage(id){
+ const q=state.content.quizzes.find(x=>x.id===id);if(!q)return'<h1>Test not found</h1>';
+ if(!quizRun){try{quizRun=JSON.parse(sessionStorage.getItem('nexus-offline-run')||'null')}catch{quizRun=null}
+   if(quizRun&&Number(quizRun.id)===Number(id)&&!quizRun.existing?.submitting){clearInterval(window.__timer);window.__timer=setInterval(()=>{if(!quizRun)return;quizRun.remaining--;renderTimer();if(quizRun.remaining<=0)submitQuiz()},1000);renderTimer()}
+ }
+ if(!quizRun||Number(quizRun.id)!==Number(id)){
+   const prior=state.user.attempts.map((x,i)=>({x,i})).filter(o=>o.x.quizId===Number(id));
+   if(q.mode==='exam'&&prior.length){return '<section class="card"><span class="pill amber">Formal exam</span><h1>'+esc(q.title)+'</h1><p class="muted">This offline copy stores only one local attempt for this exam. Review it or reset device data from Local admin if you intentionally want to retake.</p><button class="btn primary" data-go="#/result/'+id+'/'+prior[0].i+'">Review result</button></section>';}
+   const modeText=q.mode==='exam'?'one local attempt':'unlimited local retakes';
+   return '<section class="card"><span class="pill">' + esc(course(q.courseId)?.code||'Offline test') + '</span><h1>' + esc(q.title) + '</h1><p class="lead">' + esc(q.desc||'') + '</p><p class="muted">' + q.questions.length + ' questions · ' + q.timeLimitMinutes + ' minutes · ' + modeText + '</p><button class="btn primary" id="beginQuiz">Begin test</button></section>';
+ }
+ if(quizRun.existing?.submitted)return resultPage(Number(quizRun.id),quizRun.existing.index);
+ const item=quizRun.questions[quizRun.index],answers=quizRun.answers||{};
+ const nav=quizRun.index+1<quizRun.questions.length?'<button class="btn" id="nextQ">Next →</button>':'<button class="btn primary" id="submitQ">Submit for marking</button>';
+ const header='<div class="row"><span class="tag green">' + esc(course(q.courseId)?.code||'') + '</span><span class="tag">Question ' + (quizRun.index+1) + ' of ' + quizRun.questions.length + '</span><span class="tag amber" id="timer"></span></div>';
+ return header + '<section class="card" style="margin-top:12px"><h2>' + esc(item.prompt) + '</h2>' + optionHtml(item,answers[item.id]) + '</section><div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn" id="prevQ">← Previous</button><span class="muted small">' + Object.keys(answers).length + ' answered</span>' + nav + '</div>';
+}
+function submitQuiz(){if(!quizRun)return;const answers=Object.assign({},quizRun.answers);if(quizRun.currentShort!==undefined)answers[quizRun.questions[quizRun.index].id]=quizRun.currentShort;const norm=x=>String(x).trim().toLowerCase().replace(/[.,;!?]/g,'');const result=quizRun.questions.map(q=>{let ok=false;const a=answers[q.id];if(q.type==='boolean')ok=(a==='True')===q.correct;if(q.type==='single')ok=norm(a)===norm(q.correct);if(q.type==='multiple')ok=Array.isArray(q.correct)&&Array.isArray(a)&&a.length===q.correct.length&&a.every(x=>q.correct.some(y=>norm(x)===norm(y)));if(q.type==='short')ok=(Array.isArray(q.correct)?q.correct:[q.correct]).some(x=>norm(x)===norm(a));return {questionId:q.id,prompt:q.prompt,answer:a??'(blank)',correct:Array.isArray(q.correct)?q.correct.join(', '):typeof q.correct==='boolean'?String(q.correct):q.correct,ok,explanation:q.explanation||'',points:q.correct?0:0}});
+ let score=0,max=0;result.forEach((r,i)=>{const pts=quizRun.questions[i].points;max+=pts;if(r.ok)score+=pts});const attempt={quizId:Number(quizRun.id),title:quizRun.quiz.title,profile:state.user.profile||'Offline student',score,max,percentage:max?Math.round(score/max*100):0,at:Date.now(),duration:Math.max(0,Math.round((Date.now()-quizRun.started)/1000)),result};state.user.attempts.unshift(attempt);quizRun={...quizRun,existing:{submitted:true,index:state.user.attempts.length-1}};save();sessionStorage.removeItem('nexus-offline-run');render()}
+function resultPage(id,index){const attempt=state.user.attempts[index];if(!attempt)return'<h1>Result not found</h1>';const q=state.content.quizzes.find(x=>x.id===id);return `<section class="card"><span class="pill">Result</span><h1>${esc(attempt.title)}</h1><div class="grid stats" style="margin:18px 0"><div class="stat"><b>${attempt.percentage}%</b><span>Local score</span></div><div class="stat"><b>${attempt.score}/${attempt.max}</b><span>Marks</span></div><div class="stat"><b>${Math.floor(attempt.duration/60)}m ${attempt.duration%60}s</b><span>Time used</span></div></div><div class="list">${attempt.result.map((r,i)=>`<article class="answer ${r.ok?'':'bad'}"><div class="row"><span class="tag ${r.ok?'green':''}">${r.ok?'Correct':'Review'}</span><h3>Question ${i+1}</h3></div><p>${esc(r.prompt)}</p><p><b>Your answer:</b> ${esc(String(r.answer))}</p><p><b>Expected:</b> ${esc(r.correct)}</p>${r.explanation?`<p class="muted">${esc(r.explanation)}</p>`:''}</article>`).join('')}</div><div class="row"><button class="btn" data-go="#/quizzes">Back to tests</button>${q&&q.mode!=='exam'?`<button class="btn primary" id="retake">Retake</button>`:''}</div></section>`;
+}
+function flashcards(courseId=''){
+ const list=state.content.flashcards.filter(x=>!courseId||String(x.courseId)===String(courseId));return `<h1>Flashcards</h1><p class="muted">${list.length} cards in this offline deck.</p><div class="toolbar"><select id="flashCourse"><option value="">All courses</option>${state.content.courses.map(c=>`<option value="${c.id}" ${String(c.id)===String(courseId)?'selected':''}>${esc(c.code)}</option>`).join('')}</select><button class="btn" id="shuffleCards">Shuffle</button><button class="btn primary" id="flipCard">Flip / reveal</button></div><div class="deck" style="margin-top:14px"><div class="deck-body" id="cardFace"><h2 style="text-align:center;min-height:120px">${list.length?esc(list[window.__fcIndex||0]?.front||''):'No cards'}</h2></div><div class="deck-foot"><button class="btn" id="prevCard">← Previous</button><span id="cardPos" class="muted small">${Math.min((window.__fcIndex||0)+1,list.length)} / ${list.length}</span><button class="btn" id="nextCard">Next →</button></div></div>`;
+}
+function calendar(){
+ const start=new Date(state.content.semesterStart+'T00:00:00Z');const current=weekNumber();return `<h1>Semester calendar</h1><p class="muted">Week 1 starts ${start.toDateString()}. Offline planner entries stay on this device only.</p><div class="grid courses"><div class="card"><h2>Teaching weeks</h2><div class="list">${Array.from({length:state.content.weeks||13},(_,i)=>{const w=i+1,s=new Date(start.getTime()+i*7*864e5);const m=materialsFor(0).filter(x=>x.week===w).length;return `<div class="item"><div><h3>Week ${w}</h3><p class="small muted">${s.toDateString()}</p></div>${w===current?'<span class="tag green">This week</span>':w>current?'<span class="tag">Upcoming</span>':'<span class="tag amber">Complete</span>'}</div>`}).join('')}</div></div><div class="card"><h2>My study sessions</h2><form id="addSession"><label>Date<input type="date" name="date" required></label><label style="margin-top:8px">Time<input type="time" name="time" value="19:00"></label><label style="margin-top:8px">Topic<input name="title" required placeholder="DCIT 101 revision"></label><button class="btn primary" style="margin-top:10px">Add offline reminder</button></form><div class="list" style="margin-top:12px">${state.user.sessions.map((x,i)=>`<div class="item"><div><h3>${esc(x.title)}</h3><p class="small muted">${fmtDate(x.date)} ${esc(x.time||'')}</p></div><button class="btn danger" data-session="${i}">Delete</button></div>`).join('')||'<p class="muted">No local sessions.</p>'}</div></div></div>`;
+}
+function progressPage(){
+ const done=Object.keys(state.user.progress).length,total=(state.content.weeks||13)*state.content.courses.length;const avg=state.user.attempts.length?Math.round(state.user.attempts.reduce((s,x)=>s+x.percentage,0)/state.user.attempts.length):0;
+ return `<h1>My offline progress</h1><section class="card"><h2>Profile</h2><form id="profileForm"><label>Your name<input id="profileName" value="${esc(state.user.profile)}" placeholder="Name used for local results"></label><button class="btn primary" style="margin-top:10px">Save name</button></form><p class="small muted">No account is created. The name is stored only in this browser.</p></section>
+ <section class="card" style="margin-top:14px"><h2>Dashboard</h2><div class="grid stats"><div class="stat"><b>${Object.values(state.user.enrolled).filter(Boolean).length}</b><span>Courses enrolled</span></div><div class="stat"><b>${avg}%</b><span>Average test score</span></div><div class="stat"><b>${state.user.attempts.length}</b><span>Tests completed</span></div><div class="stat"><b>${done}/${total}</b><span>Weeks marked</span></div></div></section>
+ <section class="card" style="margin-top:14px"><h2>Enrolled courses</h2><div class="list">${state.content.courses.filter(c=>state.user.enrolled[c.id]).map(c=>{const doneC=Object.keys(state.user.progress).filter(x=>x.startsWith(c.id+':')).length;return `<div class="item"><div><h3>${esc(c.code)} — ${esc(c.title)}</h3><p class="muted small">${doneC}/${state.content.weeks||13} weeks completed</p></div><div class="progress" style="width:160px"><span style="width:${Math.round(doneC/Math.max(1,state.content.weeks||13)*100)}%"></span></div></div>`}).join('')||'<p class="muted">Open a course and tap Enrol.</p>'}</div></section>
+ <section class="card" style="margin-top:14px"><h2>Bookmarked resources</h2><div class="list">${Object.keys(state.user.bookmarks).map(id=>{const m=state.content.materials.find(x=>String(x.id)===String(id));return m?materialRow(m):''}).join('')||'<p class="muted">Tap Bookmark on a resource.</p>'}</div></section>
+ <section class="card" style="margin-top:14px"><h2>Attempt history</h2><div class="list">${state.user.attempts.map((a,i)=>`<div class="item"><div><h3>${esc(a.title)}</h3><p class="small muted">${a.profile||'Offline student'} · ${new Date(a.at).toLocaleString()}</p></div><button class="btn" data-go="#/result/${a.quizId}/${i}">${a.percentage}% · Review</button></div>`).join('')||'<p class="muted">No attempts on this device yet.</p>'}</div></section>`;
+}
+function admin(){
+ return `<h1>Local content manager</h1><div class="note"><b>Offline administrator mode.</b> Changes are saved in this browser only. They do not update other students and are not secure. Use the hosted website for shared administration.</div>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:18px"><form class="card" id="addMaterial"><h2>Add written material</h2><label>Course<select name="courseId">${state.content.courses.map(c=>`<option value="${c.id}">${esc(c.code)}</option>`).join('')}</select></label><label style="margin-top:8px">Title<input name="title" required></label><label style="margin-top:8px">Week<input type="number" min="1" max="${state.content.weeks||13}" name="week"></label><label style="margin-top:8px">Link<input type="url" name="link" placeholder="https:// (optional)"></label><label style="margin-top:8px">Markdown / notes<textarea name="content" rows="7" required></textarea></label><label style="margin-top:8px">Attach a file (stored in this browser only)<input type="file" id="localAttachFile"></label><button class="btn primary" style="margin-top:10px">Save locally</button></form>
+ <form class="card" id="addQuiz"><h2>Add local practice test</h2><label>Course<select name="courseId">${state.content.courses.map(c=>`<option value="${c.id}">${esc(c.code)}</option>`).join('')}</select></label><label style="margin-top:8px">Title<input name="title" required></label><label style="margin-top:8px">Question<input name="prompt" required></label><label style="margin-top:8px">Options, one per line<textarea name="options" rows="5" required></textarea></label><label style="margin-top:8px">Correct answer<input name="correct" required></label><label style="margin-top:8px">Explanation<textarea name="explanation"></textarea></label><button class="btn primary" style="margin-top:10px">Save test</button></form></div>
+ <section class="card" style="margin-top:14px"><h2>Current data</h2><div class="row"><button class="btn" id="exportData">Export my local data</button><input type="file" id="importData" accept="application/json"><button class="btn danger" id="resetData">Reset to packaged version</button></div><p class="muted small">${state.content.materials.length} materials, ${state.content.quizzes.length} tests, ${state.content.flashcards.length} flashcards, ${state.user.attempts.length} attempts.</p></section>`;
+}
+function bind(){
+ document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>location.hash=x.dataset.go);
+ document.querySelectorAll('[data-enrol]').forEach(x=>x.onclick=()=>{state.user.enrolled[x.dataset.enrol]=!state.user.enrolled[x.dataset.enrol];render()});
+ document.querySelectorAll('[data-progress]').forEach(x=>x.onclick=()=>{const k=x.dataset.progress;if(state.user.progress[k])delete state.user.progress[k];else state.user.progress[k]=true;render()});
+ document.querySelectorAll('[data-bookmark]').forEach(x=>x.onclick=()=>{const k=x.dataset.bookmark;if(state.user.bookmarks[k])delete state.user.bookmarks[k];else state.user.bookmarks[k]=true;render()});
+ document.querySelectorAll('[data-session]').forEach(x=>x.onclick=()=>{state.user.sessions.splice(Number(x.dataset.session),1);render()});
+ document.querySelectorAll('[data-attached]').forEach(x=>x.onclick=e=>{e.preventDefault();const m=state.content.materials.find(y=>String(y.id)===String(x.dataset.attached));if(!m?.fileData)return;const binary=atob(m.fileData);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);const url=URL.createObjectURL(new Blob([bytes],{type:m.fileMime||'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=m.fileName||'nexus-attachment';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)});
+ const cs=document.querySelector('#courseSearch'),cf=document.querySelector('#courseFilter'),grid=document.querySelector('#courseGrid');if(cs){const update=()=>grid.innerHTML=courseCards(cf.value);cs.oninput=update;cf.onchange=update;update()}
+ const ls=document.querySelector('#libSearch'),lc=document.querySelector('#libCourse'),lk=document.querySelector('#libKind'),lw=document.querySelector('#libWeek'),lr=document.querySelector('#libResults');if(ls){const update=()=>lr.innerHTML=libraryRows();ls.oninput=update;[lc,lk,lw].forEach(x=>x.onchange=update);update()}
+ const begin=document.querySelector('#beginQuiz');if(begin)begin.onclick=()=>startQuiz(Number(location.hash.split('/')[2]),null);
+ const answer=document.querySelectorAll('[data-answer]');answer.forEach(b=>b.onclick=()=>{const item=quizRun.questions[quizRun.index],v=b.dataset.answer;if(item.type==='multiple'){const cur=quizRun.answers[item.id]||[];quizRun.answers[item.id]=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v]}else quizRun.answers[item.id]=v;saveRun();render()});
+ const next=document.querySelector('#nextQ');if(next)next.onclick=()=>{quizRun.index++;saveRun();render()};const prev=document.querySelector('#prevQ');if(prev)prev.onclick=()=>{quizRun.index=Math.max(0,quizRun.index-1);saveRun();render()};
+ const short=document.querySelector('#shortAnswer');if(short)short.oninput=e=>{quizRun.currentShort=e.target.value;quizRun.answers[quizRun.questions[quizRun.index].id]=e.target.value;saveRun()};
+ const submit=document.querySelector('#submitQ');if(submit)submit.onclick=submitQuiz;
+ const retake=document.querySelector('#retake');if(retake)retake.onclick=()=>{sessionStorage.removeItem('nexus-offline-run');quizRun=null;render()};
+ for(const id of ['slidePrev','slideNext','slideDots']){const x=document.querySelector('#'+id);if(x)x.onclick=e=>{const cur=Number(window.__slide||0);if(id==='slideNext')window.__slide=(cur+1)%(materialPageSlides()||1);if(id==='slidePrev')window.__slide=(cur-1+materialPageSlides())%(materialPageSlides()||1);if(e.target.dataset.slide!==undefined)window.__slide=Number(e.target.dataset.slide);render()}}
+ function materialPageSlides(){const m=state.content.materials.find(x=>String(x.id)===String(location.hash.split('/')[2]));return m?.slides?.length||0}
+ const flashSel=document.querySelector('#flashCourse'),flip=document.querySelector('#flipCard');if(flashSel){flashSel.onchange=e=>{location.hash='#/flashcards/'+e.target.value;window.__fcIndex=0;render()};let i=Number(window.__fcIndex||0);const cards=state.content.flashcards.filter(x=>!flashSel.value||String(x.courseId)===String(flashSel.value));const show=()=>{const c=cards[i];document.querySelector('#cardFace').innerHTML=`<div style="text-align:center;padding:30px"><h2>${esc(window.__flipped?c?.back:c?.front)}</h2></div>`;document.querySelector('#cardPos').textContent=`${i+1} / ${cards.length}`};window.__fcIndex=i;window.__flipped=false;show();document.querySelector('#shuffleCards').onclick=()=>{for(let a=cards.length-1;a>0;a--){const b=Math.floor(Math.random()*(a+1));[cards[a],cards[b]]=[cards[b],cards[a]]}i=0;show()};document.querySelector('#nextCard').onclick=()=>{i=(i+1)%Math.max(1,cards.length);show()};document.querySelector('#prevCard').onclick=()=>{i=(i-1+Math.max(1,cards.length))%Math.max(1,cards.length);show()};flip.onclick=()=>{window.__flipped=!window.__flipped;show()}}
+ const profile=document.querySelector('#profileForm');if(profile)profile.onsubmit=e=>{e.preventDefault();state.user.profile=document.querySelector('#profileName').value.trim();render()};
+ const addSession=document.querySelector('#addSession');if(addSession)addSession.onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);state.user.sessions.push({date:f.get('date'),time:f.get('time'),title:f.get('title')});render()};
+ const addM=document.querySelector('#addMaterial');if(addM)addM.onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),id=Math.max(0,...state.content.materials.map(x=>Number(x.id)))+1;const content=String(f.get('content')||''),slides=content.split(/\n\s*---\s*\n/).map(renderSimpleMarkdown);const fileInput=document.querySelector('#localAttachFile'),file=fileInput?.files?.[0];let attachment={};if(file){attachment=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>{const base64=String(r.result).split(',')[1]||'';resolve({fileName:file.name,fileMime:file.type||'application/octet-stream',fileSize:file.size,fileData:base64})};r.onerror=()=>reject(r.error);r.readAsDataURL(file)});}const kind=attachment.fileName?kindForFile(attachment.fileName):'notes';state.content.materials.push({id,courseId:Number(f.get('courseId')),title:String(f.get('title')),desc:'Added locally.',kind,week:f.get('week')?Number(f.get('week')):null,link:f.get('link')||null,plain:content,html:renderSimpleMarkdown(content),slides,postedBy:'Local admin',updatedAt:new Date().toISOString(),...attachment});render()};
+ const addQ=document.querySelector('#addQuiz');if(addQ)addQ.onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),id=Math.max(0,...state.content.quizzes.map(x=>Number(x.id)))+1;const options=String(f.get('options')).split('\n').map(x=>x.trim()).filter(Boolean);state.content.quizzes.push({id,courseId:Number(f.get('courseId')),title:f.get('title'),desc:'Added locally.',mode:'practice',timeLimitMinutes:10,questions:[{id:1,prompt:f.get('prompt'),type:'single',options,correct:f.get('correct'),explanation:f.get('explanation'),points:1,shuffled:options}]});render()};
+ const exportBtn=document.querySelector('#exportData');if(exportBtn)exportBtn.onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nexus-academics-local-data.json';a.click();URL.revokeObjectURL(a.href)};
+ const importInput=document.querySelector('#importData');if(importInput)importInput.onchange=async()=>{const f=importInput.files[0];if(!f)return;try{state=JSON.parse(await f.text());state.user=Object.assign({},seed.user,state.user||{});render()}catch{alert('That file is not a valid Nexus Academics local backup.')}};
+ const reset=document.querySelector('#resetData');if(reset)reset.onclick=()=>{if(confirm('Reset all locally edited content and progress?')){localStorage.removeItem(STORE);sessionStorage.removeItem('nexus-offline-run');state=clone(seed);quizRun=null;render()}};
+ renderTimer();
+}
+window.addEventListener('hashchange',()=>{quizRun=null;window.__slide=0;window.__fcIndex=0;render()});document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>location.hash=b.dataset.route);render();
+})();
+</script>
+</body>
+</html>

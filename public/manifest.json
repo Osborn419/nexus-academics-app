@@ -1,0 +1,24 @@
+{
+  "name": "Nexus Academics",
+  "short_name": "Nexus",
+  "id": "/",
+  "description": "Academic learning platform for the University of Ghana Level 100 IT study group: courses, materials, exams and progress tracking.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#05070d",
+  "theme_color": "#0c1220",
+  "lang": "en",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/icons/nexus-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/nexus-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/nexus-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Course library", "url": "/materials", "icons": [{ "src": "/icons/nexus-192.png", "sizes": "192x192" }] },
+    { "name": "Practice tests", "url": "/quizzes", "icons": [{ "src": "/icons/nexus-192.png", "sizes": "192x192" }] },
+    { "name": "My dashboard", "url": "/dashboard", "icons": [{ "src": "/icons/nexus-192.png", "sizes": "192x192" }] }
+  ]
+}
