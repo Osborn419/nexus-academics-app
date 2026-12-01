@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { and, eq, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { passwordResetTokens, profiles } from "@/db/schema";
+import { profiles } from "@/db/schema";
 import { requireApiAdmin } from "@/lib/admin-guard";
 import { createPasswordResetToken } from "@/lib/auth";
+import { accountActionError } from "@/lib/account-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,6 +27,11 @@ export async function POST(request: Request) {
   const target = rows[0];
   if (!target) return NextResponse.json({ error: "Student not found." }, { status: 404 });
 
+  // Staff (and especially the owner) can only be reset by the owner.
+  const refusal = accountActionError("reset", profile!, target);
+  if (refusal) {
+    return NextResponse.json({ error: refusal }, { status: 403 });
+  }
   const token = await createPasswordResetToken(target.id);
   return NextResponse.json({ ok: true, path: `/reset?token=${token}` });
 }
@@ -35,12 +41,14 @@ export async function DELETE(request: Request) {
   if (response) return response;
   const id = Number(new URL(request.url).searchParams.get("id"));
   if (!Number.isFinite(id)) return NextResponse.json({ error: "Missing id." }, { status: 400 });
-  if (id === profile!.id) return NextResponse.json({ error: "You cannot delete your own administrator account." }, { status: 400 });
-
   const target = await db.select().from(profiles).where(eq(profiles.id, id)).limit(1);
   if (!target[0]) return NextResponse.json({ error: "Not found." }, { status: 404 });
-  if (target[0].role === "admin") {
-    return NextResponse.json({ error: "Refusing to delete another administrator." }, { status: 400 });
+
+  // Owner protection: the owner account can never be deleted, and only the
+  // owner may remove another administrator.
+  const refusal = accountActionError("delete", profile!, { id: target[0].id, role: target[0].role });
+  if (refusal) {
+    return NextResponse.json({ error: refusal }, { status: 403 });
   }
   await db.delete(profiles).where(eq(profiles.id, id));
   return NextResponse.json({ ok: true });

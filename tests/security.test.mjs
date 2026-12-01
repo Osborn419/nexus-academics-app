@@ -9,6 +9,7 @@ import {
   verifyPassword,
 } from "../src/lib/crypto.ts";
 import { clientIpFrom, evaluateWindow } from "../src/lib/rate-limit-core.ts";
+import { accountActionError } from "../src/lib/account-guard.ts";
 
 /* ------------------------------------------------------- question shuffle */
 
@@ -116,4 +117,40 @@ test("client IP extraction takes the first forwarded hop and is bounded", () => 
   assert.equal(clientIpFrom(null), "unknown");
   assert.equal(clientIpFrom(""), "unknown");
   assert.equal(clientIpFrom("x".repeat(200)), "unknown");
+});
+
+/* --------------------------------------------------- owner protection */
+
+test("the owner account can never be deleted, not even by an admin", () => {
+  const owner = { id: 1, role: "owner" };
+  const admin = { id: 2, role: "admin" };
+  assert.match(accountActionError("delete", admin, owner) ?? "", /owner account cannot be deleted/i);
+  assert.match(accountActionError("delete", owner, owner) ?? "", /cannot delete your own/i);
+});
+
+test("only the owner can delete another administrator", () => {
+  const owner = { id: 1, role: "owner" };
+  const admin = { id: 2, role: "admin" };
+  const otherAdmin = { id: 3, role: "admin" };
+  assert.ok(accountActionError("delete", admin, otherAdmin), "admin must not remove an admin");
+  assert.equal(accountActionError("delete", owner, otherAdmin), null);
+  assert.equal(accountActionError("delete", owner, { id: 9, role: "student" }), null);
+});
+
+test("an admin cannot mint a reset link for the owner or for staff", () => {
+  const owner = { id: 1, role: "owner" };
+  const admin = { id: 2, role: "admin" };
+  const student = { id: 4, role: "student" };
+  assert.ok(accountActionError("reset", admin, owner), "admin must not reset the owner");
+  assert.ok(accountActionError("reset", admin, { id: 3, role: "admin" }), "admin must not reset staff");
+  assert.equal(accountActionError("reset", owner, owner), null);
+  assert.equal(accountActionError("reset", admin, student), null);
+});
+
+test("role changes stay owner-only and the owner role is immutable", () => {
+  const owner = { id: 1, role: "owner" };
+  const admin = { id: 2, role: "admin" };
+  assert.ok(accountActionError("role", admin, { id: 4, role: "student" }));
+  assert.ok(accountActionError("role", owner, owner), "owner role cannot be reassigned here");
+  assert.equal(accountActionError("role", owner, { id: 4, role: "student" }), null);
 });

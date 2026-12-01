@@ -3,6 +3,7 @@ import { ilike, or, sql } from "drizzle-orm";
 import { requireApiProfile } from "@/lib/admin-guard";
 import { db } from "@/db";
 import { materials, courses } from "@/db/schema";
+import { consumeRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,6 +42,15 @@ export async function POST(request: Request) {
   }
   const question = (payload.question ?? "").trim().slice(0, 2000);
   if (question.length < 6) return NextResponse.json({ error: "Ask a fuller question." }, { status: 400 });
+
+  // Every answered question costs money at the provider, so cap it per account.
+  const limited = await consumeRateLimit(`assistant:${profile.id}`, 30, 3600);
+  if (!limited.allowed) {
+    return rateLimitResponse(
+      limited.retryAfterSeconds,
+      "You have reached the AI assistant limit for this hour. Try again shortly.",
+    );
+  }
 
   // Ground answers in administrator-uploaded materials where possible.
   const terms = keywords(question);

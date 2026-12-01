@@ -10,6 +10,10 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "seed": "node scripts/seed.mjs",
+    "seed:plan": "node scripts/seed-catalogue.mjs",
+    "seed:rehearse": "node scripts/seed-catalogue.mjs --rehearse",
+    "seed:catalogue": "node scripts/seed-catalogue.mjs --execute",
+    "seed:rollback": "node scripts/seed-catalogue.mjs --rollback",
     "build:offline": "node --experimental-strip-types scripts/offline-app.mjs",
     "test:pwa": "node tests/pwa-browser-test.mjs"
   },

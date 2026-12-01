@@ -9,3 +9,6 @@ node_modules/
 .DS_Store
 coverage/
 public/downloads/*.zip
+
+# Create-only seeder rollback manifests (generated at run time)
+scripts/seed-runs/
