@@ -10,13 +10,17 @@ import { Client } from "pg";
 
 const url = process.env.DATABASE_URL || "";
 
+function mask(user) {
+  return (user || "").replace(/^(.{3}).*(.{2})$/, "$1***$2");
+}
+
 function describe(value) {
   try {
     const u = new URL(value);
     return {
       host: u.hostname,
       port: u.port || "(default)",
-      user: (u.username || "").replace(/^(.{3}).*(.{2})$/, "$1***$2"),
+      user: mask(u.username),
       database: (u.pathname || "/").slice(1),
       ssl: u.search || "(none)",
     };
@@ -29,14 +33,24 @@ function variants(base) {
   const out = [{ name: "as-configured", url: base }];
   try {
     const u = new URL(base);
+    const ref = (u.username || "").split(".").pop();
+    const role = (u.username || "").split(".")[0];
+    if (ref && /^[a-z]{20}$/.test(ref)) {
+      const direct = new URL(base);
+      direct.hostname = `db.${ref}.supabase.co`;
+      direct.port = "5432";
+      direct.username = role;
+      out.push({ name: "direct-5432", url: direct.toString() });
+
+      const session = new URL(base);
+      session.port = "5432";
+      out.push({ name: "pooler-session-5432", url: session.toString() });
+    }
     if (u.searchParams.has("sslmode")) {
       const stripped = new URL(base);
       stripped.searchParams.delete("sslmode");
       stripped.searchParams.delete("uselibpqcompat");
       out.push({ name: "no-sslmode-param", url: stripped.toString() });
-      const compat = new URL(base);
-      compat.searchParams.set("uselibpqcompat", "true");
-      out.push({ name: "libpq-compat", url: compat.toString() });
     }
   } catch {
     /* ignore */
