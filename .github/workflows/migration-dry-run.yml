@@ -1,0 +1,96 @@
+name: Data migration dry run
+
+# Read-only inspection of the SOURCE database (and optionally comparison with
+# the TARGET). This workflow can NOT copy, modify or delete any data:
+#   - "inspect-source": lists the source's tables, row counts and column
+#     layout. Needs only SOURCE_DATABASE_URL. Writes nothing.
+#   - "dry-run": full preflight audit + source/target row counts. Needs both
+#     secrets. Writes nothing.
+#   - "verify": source/target row-count comparison only.
+# The --execute mode of scripts/migrate-data.mjs is deliberately NOT reachable
+# from this workflow; executing the migration requires separate, explicit
+# approval and a separate change.
+#
+# Credentials come from GitHub Actions encrypted secrets (Settings ->
+# Secrets and variables -> Actions). GitHub masks them in logs:
+#   SOURCE_DATABASE_URL  - the existing database (the Neon project)
+#   TARGET_DATABASE_URL  - the new Supabase database (optional for
+#                          inspect-source)
+#
+# Two triggers:
+#   - Manual "Run workflow" button (available once this file is on main).
+#   - Push that changes .github/migration-dry-run-trigger on the working
+#     branch (lets the agent start a run before the PR is merged). The file's
+#     first line selects the mode; blank means inspect-source.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "inspect-source | dry-run | verify"
+        type: choice
+        options:
+          - inspect-source
+          - dry-run
+          - verify
+        default: inspect-source
+  push:
+    branches:
+      - arena/f72a93e3-nexus-academics-app
+    paths:
+      - ".github/migration-dry-run-trigger"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Determine mode
+        id: mode
+        run: |
+          MODE="${{ inputs.mode }}"
+          if [ -z "$MODE" ] && [ -f .github/migration-dry-run-trigger ]; then
+            MODE="$(head -n1 .github/migration-dry-run-trigger | tr -d '[:space:]')"
+          fi
+          case "$MODE" in
+            dry-run|verify|inspect-source) ;;
+            *) MODE="inspect-source" ;;
+          esac
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "Selected mode: $MODE"
+      - name: Check required secrets
+        env:
+          SRC: ${{ secrets.SOURCE_DATABASE_URL }}
+          TGT: ${{ secrets.TARGET_DATABASE_URL }}
+          MODE: ${{ steps.mode.outputs.mode }}
+        run: |
+          missing=0
+          if [ -z "$SRC" ]; then
+            echo "::error::SOURCE_DATABASE_URL secret is not set. Add it under repo Settings -> Secrets and variables -> Actions -> New repository secret."
+            missing=1
+          fi
+          if [ "$MODE" != "inspect-source" ] && [ -z "$TGT" ]; then
+            echo "::error::TARGET_DATABASE_URL secret is required for mode '$MODE'."
+            missing=1
+          fi
+          exit $missing
+      - name: Run read-only inspection
+        env:
+          SOURCE_DATABASE_URL: ${{ secrets.SOURCE_DATABASE_URL }}
+          TARGET_DATABASE_URL: ${{ secrets.TARGET_DATABASE_URL }}
+          MODE: ${{ steps.mode.outputs.mode }}
+        run: |
+          case "$MODE" in
+            verify)         node scripts/migrate-data.mjs --verify ;;
+            dry-run)        node scripts/migrate-data.mjs ;;
+            inspect-source) node scripts/migrate-data.mjs --inspect-source ;;
+          esac

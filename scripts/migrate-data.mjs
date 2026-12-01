@@ -52,6 +52,7 @@ import { fileURLToPath } from "node:url";
 
 const EXECUTE = process.argv.includes("--execute");
 const VERIFY_ONLY = process.argv.includes("--verify");
+const INSPECT_SOURCE = process.argv.includes("--inspect-source");
 const ALLOW_EXTRA_TABLES = process.argv.includes("--allow-extra-tables");
 const ALLOW_DROPPED_COLUMNS = process.argv.includes("--allow-dropped-columns");
 
@@ -314,16 +315,51 @@ async function printCounts(source, target) {
   return shortfalls;
 }
 
+/** Source-only audit: no target needed, nothing written anywhere. Prints every
+ *  base table with its row count (flagging tables outside the migration plan)
+ *  and the column layout of each planned table, so the target-side comparison
+ *  can be done separately. */
+async function inspectSource(source) {
+  console.log("MODE: INSPECT SOURCE (read-only; no target connection)");
+  console.log("");
+  const tables = await listTables(source);
+  console.log("table                          rows   status");
+  console.log("-".repeat(56));
+  for (const table of tables) {
+    const n = await rowCount(source, table);
+    const status = TABLES.includes(table) ? "planned" : SKIPPED.has(table) ? "skipped (ephemeral)" : "NOT IN PLAN — review";
+    console.log(`${table.padEnd(28)} ${String(n ?? "?").padStart(6)}   ${status}`);
+  }
+  for (const planned of TABLES) {
+    if (!tables.includes(planned)) console.log(`${planned.padEnd(28)} ${"absent".padStart(6)}   planned table missing from source`);
+  }
+  console.log("\nColumn layout of planned tables present in the source:");
+  for (const table of TABLES) {
+    const cols = await columnInfo(source, table);
+    if (cols.length === 0) continue;
+    console.log(`  ${table}: ${cols.map((c) => `${c.column_name}:${c.udt_name}${c.is_nullable === "NO" ? "!" : ""}`).join(" ")}`);
+  }
+  console.log("\nInspection complete. The source database was not modified.");
+}
+
 async function main() {
   loadDotEnvMigration();
   const source = connect(process.env.SOURCE_DATABASE_URL, "SOURCE_DATABASE_URL");
-  const target = connect(process.env.TARGET_DATABASE_URL, "TARGET_DATABASE_URL");
   await source.connect();
-  await target.connect();
 
   // Hard read-only enforcement on the source, plus one consistent snapshot.
   await source.query("set default_transaction_read_only = on");
   await source.query("begin isolation level repeatable read read only");
+
+  if (INSPECT_SOURCE) {
+    await inspectSource(source);
+    await source.query("rollback");
+    await source.end();
+    return;
+  }
+
+  const target = connect(process.env.TARGET_DATABASE_URL, "TARGET_DATABASE_URL");
+  await target.connect();
 
   console.log(EXECUTE ? "MODE: EXECUTE (copying data)" : VERIFY_ONLY ? "MODE: VERIFY (counts only)" : "MODE: DRY RUN (no writes — pass --execute to copy)");
   console.log("");

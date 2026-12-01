@@ -27,6 +27,37 @@ Environment Variables.
 > to migrate and the admin console is the correct way to enter the real
 > catalogue. **Run the dry run below to find out — do not assume either way.**
 
+### 0.0 Investigation result (2026-12-01): the source is a Neon project
+
+A full sweep of every reachable store settled the question with evidence:
+
+| Source checked | Finding |
+|---|---|
+| Uploaded ZIP (147 files) | All files extracted into this repo, byte-for-byte — including `scripts/seed.mjs` + `scripts/seed-data/` (full authored catalogue for DCIT101/103/105, ECON101, STAT111, UGRC110/150: week-by-week notes, a revision quiz per course, semester calendar). **No `.env` files or SQL dumps inside.** Seed default DB: `postgresql://postgres:postgres@127.0.0.1:5432/app_db` (local). |
+| GitHub (both repos + old repo `nexuss-academics`) | Old repo is a *flattened* upload of the same files (root-level, no folders — the cause of its `missing_pages_app` build failures); seed files byte-identical to ours. No `.env`, no dumps, **0 Actions artifacts, 0 releases, 0 gists** on the account. |
+| Vercel (both projects) | `DATABASE_URL` in **both** projects is type `sensitive` → Vercel stores it write-only; the API returns `value: null` for everyone, owner included. Cannot be decrypted. Created 23 Nov 2026. |
+| Supabase account | Exactly **one** project — the new `nexus-academics` (created 1 Dec by the agent). The old data is not in Supabase. |
+| Google Drive | No database backups. Only two pre-app HTML prototypes from 17 Nov (`nexus-academics.html`, `nexus_academics_stage_1_7_master`). |
+| Gmail | **Neon welcome emails, 23 Nov 2026 08:33** (13 min after the old repo was created, provisioned via Vercel — `utm_campaign=onboarding_vercel`): Neon project **`winter-scene-33768626`**, org **`org-orange-forest-22244403`**. No emails from any other DB provider. |
+
+**Conclusion:** the original hosted database is Neon project `winter-scene-33768626`
+(what the sensitive Vercel `DATABASE_URL` almost certainly points to), possibly
+alongside a local Postgres (`app_db`) on the development machine. Since no
+deployment ever went live, any data in Neon came from local development runs;
+the authored catalogue itself is fully preserved in `scripts/seed-data/` in
+this repo and is recoverable even if Neon turns out to be empty.
+
+**Access limitation (explicit):** Arena has no Neon connector, the sandbox's
+network cannot reach Neon, and the GitHub token cannot write repo secrets
+(HTTP 403). The one credential hand-off that remains is copying the Neon
+connection string into GitHub's encrypted secrets — a web form, no terminal:
+*Neon console → project `winter-scene-33768626` → Connect → copy* (or Vercel →
+Storage → the database), then *GitHub repo → Settings → Secrets and variables →
+Actions → New repository secret → name `SOURCE_DATABASE_URL`, paste value.*
+After that, the `Data migration dry run` workflow (`.github/workflows/
+migration-dry-run.yml`) inspects the source read-only from a GitHub runner;
+its `--execute` mode is deliberately not wired up.
+
 ### 0.1 How to identify the source database yourself (no secrets leave your machine)
 
 Check these places **on your own computer / in your own dashboards** — never
