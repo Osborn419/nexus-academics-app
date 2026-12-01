@@ -27,31 +27,109 @@ Environment Variables.
 > to migrate and the admin console is the correct way to enter the real
 > catalogue. **Run the dry run below to find out — do not assume either way.**
 
+### 0.1 How to identify the source database yourself (no secrets leave your machine)
+
+Check these places **on your own computer / in your own dashboards** — never
+paste what you find into chat:
+
+1. **`.env.local` (and `.env`) in your project folder** — the folder where you
+   ran `npm run dev`. Look for the `DATABASE_URL=` line. This is the most
+   likely home of your data.
+2. **Vercel dashboard** — both projects: *Settings → Environment Variables →
+   DATABASE_URL → click the eye icon to reveal*. Do this for `nexus-academics-app`
+   **and** the old `nexuss-academics-a1ck` project (its variables may differ).
+3. **Identify the provider from the hostname** in that URL (you only need to
+   tell me the *provider*, never the URL itself):
+
+   | Hostname contains | Provider |
+   |---|---|
+   | `localhost` / `127.0.0.1` | Local PostgreSQL on your machine (incl. Docker) |
+   | `supabase.co` / `supabase.com` | Supabase (a different project from the new one if the ref ≠ `lreblnlicpiactqwgvle`) |
+   | `neon.tech` (often `ep-…aws.neon.tech`) | Neon — also what Vercel Postgres provisions |
+   | `vercel-storage.com` | Vercel Postgres |
+   | `railway.app` / `rlwy.net` | Railway |
+   | `render.com` (`dpg-…`) | Render |
+   | `rds.amazonaws.com` | AWS RDS |
+
+4. **Confirm it holds the data** without any tooling: open the provider's SQL
+   console (or `psql`) and run
+   `select (select count(*) from profiles) as students, (select count(*) from courses) as courses, (select count(*) from materials) as materials;`
+   Non-zero numbers = that is the source. All of this stays between you and
+   your database.
+
+The app's own code gives no further clue: it uses the generic `pg` driver with
+whatever `DATABASE_URL` it is given, and its docs mention Neon, Supabase and
+Railway as equally supported — so the environment variable is the only record.
+
+### 0.2 Configuring credentials securely (never in chat, never in Git)
+
+1. In the project folder **on your machine**, create a file named
+   **`.env.migration`** next to `package.json`:
+
+   ```
+   SOURCE_DATABASE_URL=postgresql://...your existing database...
+   TARGET_DATABASE_URL=postgresql://...the new database...
+   ```
+
+2. This filename is **gitignored** (as are `.env` and `.env.local`), so it
+   cannot be committed; the migration script loads it automatically. This also
+   keeps the URLs out of your shell history, unlike `VAR=... node ...`.
+3. Run the script from that folder. When finished, delete `.env.migration`.
+4. If a URL was ever pasted anywhere public, rotate that database password at
+   the provider afterwards.
+
 ## 1. The migration tool — `scripts/migrate-data.mjs`
 
 One command copies every academic record from the existing database into the new
-Supabase database (which already carries migrations 001–007):
+Supabase database (which already carries migrations 001–007). With credentials
+in `.env.migration` (§0.2):
 
 ```bash
-# 1. DRY RUN — prints row counts on both sides, writes nothing:
-SOURCE_DATABASE_URL='postgres://...owner's existing DB...' \
-TARGET_DATABASE_URL='postgres://postgres:...@db.lreblnlicpiactqwgvle.supabase.co:5432/postgres' \
-node scripts/migrate-data.mjs
-
-# 2. EXECUTE — performs the copy, then prints before/after verification:
-...same env... node scripts/migrate-data.mjs --execute
+node scripts/migrate-data.mjs            # 1. DRY RUN — full preflight audit, writes nothing
+node scripts/migrate-data.mjs --execute  # 2. EXECUTE — aborts on blockers, copies, verifies
+node scripts/migrate-data.mjs --verify   # 3. VERIFY — re-compare row counts any time
 ```
 
-Properties (all enforced in the script):
-- **Read-only on the source.** It never writes to or deletes from the source DB.
-- **Primary keys, foreign keys and timestamps preserved exactly** — quiz attempts
-  keep pointing at the same students, materials at the same files.
-- **Idempotent** (`ON CONFLICT DO NOTHING`): safe to re-run after an interruption.
-- Copies only columns both schemas share, so new columns (e.g. `materials.access`)
-  take their safe defaults (`'public'`, matching today's behaviour).
-- Resynchronises all serial sequences afterwards.
-- Prints a source-vs-target row-count table after the copy and flags any table
-  where the target holds fewer rows than the source.
+**Strict by design — it stops rather than silently skipping:**
+
+- **The source can never be modified.** Beyond "the script contains no writes",
+  the source session is forced read-only at the PostgreSQL level
+  (`default_transaction_read_only = on`) and all reads run inside a single
+  `REPEATABLE READ READ ONLY` snapshot — so the copy is also *consistent* even
+  if something writes to the source mid-run.
+- **Preflight audit** (runs in dry run, and again before every `--execute`;
+  any blocker → abort with exit 1, nothing copied):
+  - a source table not in the migration plan → **blocker** (would mean lost data);
+  - a planned table missing from the target → **blocker** (schema not migrated);
+  - a source column with no target counterpart → **blocker**, with the count of
+    non-null values that would be dropped;
+  - a shared column whose types differ → **blocker** (no "same name = same
+    structure" assumption — every column's type is compared);
+  - a target `NOT NULL` column with no default that the source can't supply,
+    or source NULLs where the target forbids them → **blocker**.
+  - Deliberate exceptions require explicit flags (`--allow-extra-tables`,
+    `--allow-dropped-columns`) *after* reviewing the dry-run report — nothing
+    is ever skipped silently.
+- **Primary keys, foreign keys, timestamps and password hashes copy verbatim** —
+  attempts keep pointing at the same students, materials at the same files.
+- **Idempotent retries:** `ON CONFLICT DO NOTHING` on the primary key means an
+  interrupted run can simply be re-run; every "already existed, left untouched"
+  row is counted and printed, so a genuine duplicate-ID clash shows up in the
+  numbers instead of disappearing.
+- New target-only columns take their safe defaults (e.g. `materials.access` →
+  `'public'`, today's behaviour). Verified against the live target: **every**
+  `NOT NULL`-without-default column in all 21 planned tables is an original
+  001-schema column, so no new column can fail an insert.
+- Large `bytea` rows (`files`, `assignment_submissions`) copy in batches of 25.
+- Serial sequences are resynchronised after the copy.
+- **Post-copy verification is enforcing:** if any planned table ends with fewer
+  target rows than source rows, the script prints which tables and **exits 2 —
+  it never reports success when data is missing.** Exit 0 means every planned
+  source row is on the target.
+
+Ephemeral tables are deliberately not copied (and the dry run says so):
+`sessions` (users sign in again), `password_reset_tokens` (expire within the
+hour), `rate_limits` (counters).
 
 ## 2. Per-category treatment (review point 4)
 
@@ -95,10 +173,23 @@ in `migrations/007_backfill_it_programme.sql` and safe to re-run verbatim.
   being served and nothing can break. There are no live users to protect *on the
   deployed site*; the records to protect are in the owner's development DB and
   are handled by §1–§3.
-- **After merging PR #1, with DATABASE_URL still unchanged:** the R2 code
-  requires migrations 002–007 (it selects `materials.access`, the academic
-  tables, etc.). If the unchanged `DATABASE_URL` points at a database that only
-  has the 001 schema, pages will fail with SQL errors.
+- **Build: yes, unconditionally.** The CI `verify` job builds the full app
+  against a service PostgreSQL that has **no schema at all** and passes — the
+  production build never queries the application schema. So merging cannot
+  produce a build failure because of the database.
+- **Run: only against a database carrying migrations 002–007.** The R2 code
+  selects `materials.access`, the academic tables, etc. Pointed at a 001-only
+  database, pages return 500s with SQL errors.
+- **But it cannot damage the old database.** The application never creates,
+  drops or alters tables at runtime (no auto-migration; `drizzle-kit` is not
+  invoked by the app), and it has no delete path that runs without an admin
+  clicking it. The worst outcome of accidentally deploying R2 code against the
+  old DB is error pages — annoying, not destructive.
+- **Avoiding even that:** treat *merge* and *environment change* as one cutover
+  operation performed back-to-back (Path A below). If you want a hard guarantee
+  that merging alone deploys nothing, temporarily disable auto-deploy first
+  (Vercel → Project → Settings → Git → Ignored Build Step → `exit 0`), then
+  re-enable it when the environment is ready.
 
 **Safe deployment sequence (pick one):**
 
