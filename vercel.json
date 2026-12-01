@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "npm run build",
+  "installCommand": "npm ci",
+  "functions": {
+    "app/api/admin/materials/route.ts": { "maxDuration": 60 },
+    "app/api/admin/upload-token/route.ts": { "maxDuration": 30 },
+    "app/api/admin/materials-blob/route.ts": { "maxDuration": 30 },
+    "app/api/files/[id]/route.ts": { "maxDuration": 60 }
+  }
+}

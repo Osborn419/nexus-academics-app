@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.env
+.env.local
+.env.*.local
+.env.migration
+*.log
+*.tsbuildinfo
+.DS_Store
+coverage/
+public/downloads/*.zip
+
+# Create-only seeder rollback manifests (generated at run time)
+scripts/seed-runs/
