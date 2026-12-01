@@ -1,13 +1,17 @@
 import { sql } from "drizzle-orm";
 import {
+  bigserial,
   boolean,
   customType,
+  date,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
+  time,
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
@@ -26,10 +30,15 @@ export const profiles = pgTable("profiles", {
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   displayName: text("display_name").notNull(),
-  role: text("role").notNull().default("student"), // 'student' | 'admin'
+  role: text("role").notNull().default("student"), // 'student' | 'moderator' | 'admin' | 'owner'
+  /** Academic identity — all nullable so accounts work without choosing a programme. */
+  programmeId: integer("programme_id").references(() => programmes.id, { onDelete: "set null" }),
+  curriculumId: integer("curriculum_id").references(() => curricula.id, { onDelete: "set null" }),
+  levelRank: integer("level_rank"),
+  entryYear: text("entry_year"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
-  onlyOneAdmin: uniqueIndex("profiles_one_admin_idx").on(table.role).where(sql`${table.role} = 'admin'`),
+  onlyOneOwner: uniqueIndex("profiles_one_owner_idx").on(table.role).where(sql`${table.role} = 'owner'`),
 }));
 
 export const sessions = pgTable("sessions", {
@@ -133,6 +142,10 @@ export const materials = pgTable(
     description: text("description").notNull().default(""),
     kind: text("kind").notNull().default("notes"),
     published: boolean("published").notNull().default(true),
+    /** 'public' | 'member' | 'enrolled' | 'licensed' — see resolveAccess(). */
+    access: text("access").notNull().default("public"),
+    /** NULL = course-level resource shared by every offering of the course. */
+    offeringId: integer("offering_id").references(() => courseOfferings.id, { onDelete: "set null" }),
     week: integer("week"),
     fileId: integer("file_id").references(() => files.id, { onDelete: "set null" }),
     url: text("url"),
@@ -179,6 +192,8 @@ export const quizzes = pgTable(
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
     week: integer("week"),
+    /** NULL = course-level quiz shared by every offering of the course. */
+    offeringId: integer("offering_id").references(() => courseOfferings.id, { onDelete: "set null" }),
     mode: text("mode").notNull().default("practice"), // 'practice' | 'exam'
     timeLimitMinutes: integer("time_limit_minutes").notNull().default(15),
     published: boolean("published").notNull().default(true),
@@ -255,6 +270,8 @@ export const forumThreads = pgTable(
     title: text("title").notNull(),
     body: text("body").notNull(),
     hidden: boolean("hidden").notNull().default(false),
+    /** NULL = course-level thread shared by every offering of the course. */
+    offeringId: integer("offering_id").references(() => courseOfferings.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
@@ -305,6 +322,8 @@ export const assignments = pgTable(
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
     dueDate: timestamp("due_date", { withTimezone: true }),
+    /** NULL = course-level assignment shared by every offering of the course. */
+    offeringId: integer("offering_id").references(() => courseOfferings.id, { onDelete: "set null" }),
     maxPoints: integer("max_points").notNull().default(100),
     createdBy: integer("created_by").references(() => profiles.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -349,6 +368,8 @@ export const assignmentSubmissions = pgTable(
 export const announcements = pgTable("announcements", {
   id: serial("id").primaryKey(),
   courseId: integer("course_id").references(() => courses.id, { onDelete: "cascade" }),
+  /** NULL = course-level announcement shared by every offering of the course. */
+  offeringId: integer("offering_id").references(() => courseOfferings.id, { onDelete: "set null" }),
   title: text("title").notNull(),
   body: text("body").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -426,3 +447,273 @@ export const rateLimits = pgTable("rate_limits", {
   count: integer("count").notNull().default(0),
   resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 });
+
+/* -------------------------------------------------- academic structure */
+/* University-wide model (migrations 003–007). See docs/MIGRATION-DESIGN.md. */
+
+/**
+ * Colleges, schools/faculties, institutes and departments as one
+ * self-referencing tree (UG: College → School/Faculty → Department).
+ */
+export const academicUnits = pgTable(
+  "academic_units",
+  {
+    id: serial("id").primaryKey(),
+    parentId: integer("parent_id"),
+    kind: text("kind").notNull(), // university|college|school|faculty|institute|department|unit
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    description: text("description").notNull().default(""),
+    /** Admin confirms the entry against official university sources. */
+    verified: boolean("verified").notNull().default(false),
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    parentIdx: index("academic_units_parent_idx").on(table.parentId),
+  }),
+);
+
+export const programmes = pgTable(
+  "programmes",
+  {
+    id: serial("id").primaryKey(),
+    departmentId: integer("department_id")
+      .notNull()
+      .references(() => academicUnits.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    degreeType: text("degree_type").notNull().default("undergraduate"),
+    durationYears: integer("duration_years"),
+    description: text("description").notNull().default(""),
+    published: boolean("published").notNull().default(false),
+    verified: boolean("verified").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    departmentIdx: index("programmes_department_idx").on(table.departmentId),
+  }),
+);
+
+/** Level labels are per-programme (Level 100 / Part I / MPhil Year 1), ordered by rank. */
+export const programmeLevels = pgTable(
+  "programme_levels",
+  {
+    id: serial("id").primaryKey(),
+    programmeId: integer("programme_id")
+      .notNull()
+      .references(() => programmes.id, { onDelete: "cascade" }),
+    rank: integer("rank").notNull(),
+    label: text("label").notNull(),
+  },
+  (table) => ({
+    uniqueRank: uniqueIndex("programme_levels_programme_id_rank_key").on(
+      table.programmeId,
+      table.rank,
+    ),
+  }),
+);
+
+export const curricula = pgTable(
+  "curricula",
+  {
+    id: serial("id").primaryKey(),
+    programmeId: integer("programme_id")
+      .notNull()
+      .references(() => programmes.id, { onDelete: "cascade" }),
+    versionLabel: text("version_label").notNull(),
+    effectiveFromYear: text("effective_from_year").notNull(),
+    status: text("status").notNull().default("draft"), // draft|active|superseded
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    uniqueVersion: uniqueIndex("curricula_programme_id_version_label_key").on(
+      table.programmeId,
+      table.versionLabel,
+    ),
+  }),
+);
+
+/**
+ * Compulsory/elective lives HERE, per programme curriculum version —
+ * never as a global property of the course.
+ */
+export const curriculumRequirements = pgTable(
+  "curriculum_requirements",
+  {
+    id: serial("id").primaryKey(),
+    curriculumId: integer("curriculum_id")
+      .notNull()
+      .references(() => curricula.id, { onDelete: "cascade" }),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    requirement: text("requirement").notNull().default("compulsory"), // compulsory|elective|optional
+    levelRank: integer("level_rank").notNull().default(1),
+    semester: integer("semester"),
+    creditsOverride: integer("credits_override"),
+    electiveGroup: text("elective_group"),
+    minGroupCredits: integer("min_group_credits"),
+  },
+  (table) => ({
+    curriculumIdx: index("curriculum_requirements_curriculum_idx").on(table.curriculumId),
+    courseIdx: index("curriculum_requirements_course_idx").on(table.courseId),
+    uniquePair: uniqueIndex("curriculum_requirements_curriculum_id_course_id_key").on(
+      table.curriculumId,
+      table.courseId,
+    ),
+  }),
+);
+
+export const academicTerms = pgTable(
+  "academic_terms",
+  {
+    id: serial("id").primaryKey(),
+    academicYear: text("academic_year").notNull(),
+    name: text("name").notNull(),
+    startsOn: date("starts_on"),
+    endsOn: date("ends_on"),
+    teachingWeeks: integer("teaching_weeks").notNull().default(13),
+    isCurrent: boolean("is_current").notNull().default(false),
+  },
+  (table) => ({
+    uniqueTerm: uniqueIndex("academic_terms_academic_year_name_key").on(
+      table.academicYear,
+      table.name,
+    ),
+  }),
+);
+
+/** A course taught in a specific term/section/campus. Course ≠ offering. */
+export const courseOfferings = pgTable(
+  "course_offerings",
+  {
+    id: serial("id").primaryKey(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    termId: integer("term_id")
+      .notNull()
+      .references(() => academicTerms.id, { onDelete: "restrict" }),
+    sectionLabel: text("section_label").notNull().default("A"),
+    campus: text("campus").notNull().default("Legon"),
+    lecturerName: text("lecturer_name").notNull().default(""),
+    status: text("status").notNull().default("open"), // draft|open|closed|archived
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    courseIdx: index("course_offerings_course_idx").on(table.courseId),
+    termIdx: index("course_offerings_term_idx").on(table.termId),
+    uniqueOffering: uniqueIndex(
+      "course_offerings_course_id_term_id_section_label_campus_key",
+    ).on(table.courseId, table.termId, table.sectionLabel, table.campus),
+  }),
+);
+
+export const offeringEnrolments = pgTable(
+  "offering_enrolments",
+  {
+    id: serial("id").primaryKey(),
+    offeringId: integer("offering_id")
+      .notNull()
+      .references(() => courseOfferings.id, { onDelete: "cascade" }),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    profileIdx: index("offering_enrolments_profile_idx").on(table.profileId),
+    uniquePair: uniqueIndex("offering_enrolments_offering_id_profile_id_key").on(
+      table.offeringId,
+      table.profileId,
+    ),
+  }),
+);
+
+/** Weekly timetable rows are offering-specific, never global. */
+export const offeringSchedule = pgTable(
+  "offering_schedule",
+  {
+    id: serial("id").primaryKey(),
+    offeringId: integer("offering_id")
+      .notNull()
+      .references(() => courseOfferings.id, { onDelete: "cascade" }),
+    dayOfWeek: integer("day_of_week").notNull(), // 1 (Mon) … 7 (Sun)
+    startsAt: time("starts_at").notNull(),
+    endsAt: time("ends_at").notNull(),
+    location: text("location").notNull().default(""),
+    kind: text("kind").notNull().default("lecture"), // lecture|tutorial|lab|seminar
+  },
+  (table) => ({
+    offeringIdx: index("offering_schedule_offering_idx").on(table.offeringId),
+  }),
+);
+
+/* ------------------------------------------------------------- licensing */
+
+export const licenses = pgTable("licenses", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const materialLicenses = pgTable(
+  "material_licenses",
+  {
+    materialId: integer("material_id")
+      .notNull()
+      .references(() => materials.id, { onDelete: "cascade" }),
+    licenseId: integer("license_id")
+      .notNull()
+      .references(() => licenses.id, { onDelete: "cascade" }),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.materialId, table.licenseId] }),
+  }),
+);
+
+export const profileLicenses = pgTable(
+  "profile_licenses",
+  {
+    id: serial("id").primaryKey(),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    licenseId: integer("license_id")
+      .notNull()
+      .references(() => licenses.id, { onDelete: "cascade" }),
+    grantedBy: integer("granted_by").references(() => profiles.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    profileIdx: index("profile_licenses_profile_idx").on(table.profileId),
+    uniquePair: uniqueIndex("profile_licenses_profile_id_license_id_key").on(
+      table.profileId,
+      table.licenseId,
+    ),
+  }),
+);
+
+/* --------------------------------------------------------------- auditing */
+
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    actorId: integer("actor_id").references(() => profiles.id, { onDelete: "set null" }),
+    action: text("action").notNull(),
+    entity: text("entity").notNull(),
+    entityId: text("entity_id").notNull().default(""),
+    details: jsonb("details")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    entityIdx: index("audit_log_entity_idx").on(table.entity, table.entityId),
+  }),
+);

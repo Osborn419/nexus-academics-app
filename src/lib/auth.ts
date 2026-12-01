@@ -67,8 +67,18 @@ export type Profile = {
   name: string;
   email: string;
   displayName: string;
-  role: "student" | "admin" | string;
+  role: "student" | "moderator" | "admin" | "owner" | string;
 };
+
+/** Staff roles get full administrative access to the dashboard and admin APIs. */
+export function isStaffRole(role: string | null | undefined): boolean {
+  return role === "owner" || role === "admin";
+}
+
+/** Moderators (and staff) may moderate forum content. */
+export function isModeratorRole(role: string | null | undefined): boolean {
+  return role === "moderator" || isStaffRole(role);
+}
 
 /** Current profile — one query per request thanks to React cache(). */
 export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
@@ -107,11 +117,19 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
 });
 
 export async function isAdminProfile(profile: Profile | null): Promise<boolean> {
-  return profile?.role === "admin";
+  return isStaffRole(profile?.role);
 }
 
+/**
+ * True when the platform owner account (or a legacy 'admin' from before
+ * migration 005) already exists — guards the one-time setup endpoint.
+ */
 export async function adminExists(): Promise<boolean> {
-  const rows = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.role, "admin")).limit(1);
+  const rows = await db
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(inArray(profiles.role, ["owner", "admin"]))
+    .limit(1);
   return rows.length > 0;
 }
 

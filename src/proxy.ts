@@ -42,7 +42,8 @@ async function sessionState(token: string | undefined): Promise<SessionState> {
       [hashed, token],
     );
     if (result.rows.length === 0) return "none";
-    return result.rows[0].role === "admin" ? "admin" : "student";
+    const role = result.rows[0].role;
+    return role === "admin" || role === "owner" ? "admin" : "student";
   } catch (error) {
     console.error("Admin route session check failed", error);
     return "none";

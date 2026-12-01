@@ -13,6 +13,7 @@ import {
   destroySession,
   displayNameFor,
   hashPassword,
+  isStaffRole,
   normaliseEmail,
   validatePassword,
   verifyPassword,
@@ -115,7 +116,7 @@ export async function POST(request: Request) {
     try {
       const [profile] = await db
         .insert(profiles)
-        .values({ name, email, displayName: name, passwordHash: await hashPassword(password), role: "admin" })
+        .values({ name, email, displayName: name, passwordHash: await hashPassword(password), role: "owner" })
         .returning({ id: profiles.id });
       const cookieStore = await cookies();
       cookieStore.set(SESSION_COOKIE, await createSession(profile.id), cookieOptions(request));
@@ -150,7 +151,7 @@ export async function POST(request: Request) {
     }
     const cookieStore = await cookies();
     cookieStore.set(SESSION_COOKIE, await createSession(profile.id), cookieOptions(request));
-    return NextResponse.json({ ok: true, redirect: profile.role === "admin" ? "/admin" : "/dashboard" });
+    return NextResponse.json({ ok: true, redirect: isStaffRole(profile.role) ? "/admin" : "/dashboard" });
   }
 
   return NextResponse.json({ error: "Unknown action." }, { status: 400 });
