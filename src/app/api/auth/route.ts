@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { profiles } from "@/db/schema";
 import { site } from "@/config/site";
 import {
+  DUMMY_PASSWORD_HASH,
   SESSION_COOKIE,
   adminExists,
   createSession,
@@ -16,6 +17,7 @@ import {
   validatePassword,
   verifyPassword,
 } from "@/lib/auth";
+import { consumeRateLimit, rateLimitResponse, requestIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,6 +62,8 @@ export async function POST(request: Request) {
   const password = typeof payload.password === "string" ? payload.password : "";
 
   if (action === "register") {
+    const limited = await consumeRateLimit(`register:${requestIp(request)}`, 10, 3600);
+    if (!limited.allowed) return rateLimitResponse(limited.retryAfterSeconds);
     const name = displayNameFor(typeof payload.name === "string" ? payload.name : "");
     if (name.length < 2) return NextResponse.json({ error: "Please enter your full name." }, { status: 400 });
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
@@ -71,7 +75,7 @@ export async function POST(request: Request) {
     try {
       const [profile] = await db
         .insert(profiles)
-        .values({ name, email, displayName: name, passwordHash: hashPassword(password), role: "student" })
+        .values({ name, email, displayName: name, passwordHash: await hashPassword(password), role: "student" })
         .returning({ id: profiles.id });
       const cookieStore = await cookies();
       cookieStore.set(SESSION_COOKIE, await createSession(profile.id), cookieOptions(request));
@@ -85,6 +89,9 @@ export async function POST(request: Request) {
   }
 
   if (action === "setup") {
+    // Strict limit: this endpoint guards creation of the only admin account.
+    const limited = await consumeRateLimit(`setup:${requestIp(request)}`, 5, 3600);
+    if (!limited.allowed) return rateLimitResponse(limited.retryAfterSeconds);
     if (await adminExists()) {
       return NextResponse.json({ error: "An administrator account already exists. Please sign in instead." }, { status: 403 });
     }
@@ -108,7 +115,7 @@ export async function POST(request: Request) {
     try {
       const [profile] = await db
         .insert(profiles)
-        .values({ name, email, displayName: name, passwordHash: hashPassword(password), role: "admin" })
+        .values({ name, email, displayName: name, passwordHash: await hashPassword(password), role: "admin" })
         .returning({ id: profiles.id });
       const cookieStore = await cookies();
       cookieStore.set(SESSION_COOKIE, await createSession(profile.id), cookieOptions(request));
@@ -122,9 +129,23 @@ export async function POST(request: Request) {
   }
 
   if (action === "login") {
+    // Two windows: a per-IP cap and a tighter per-IP+account cap, so one
+    // address can neither spray many accounts nor hammer a single one.
+    const ip = requestIp(request);
+    const [byIp, byAccount] = await Promise.all([
+      consumeRateLimit(`login:${ip}`, 30, 900),
+      consumeRateLimit(`login:${ip}:${email}`, 10, 900),
+    ]);
+    if (!byIp.allowed || !byAccount.allowed) {
+      return rateLimitResponse(Math.max(byIp.retryAfterSeconds, byAccount.retryAfterSeconds));
+    }
+
     const rows = await db.select().from(profiles).where(eq(profiles.email, email)).limit(1);
     const profile = rows[0];
-    if (!profile || !verifyPassword(password, profile.passwordHash)) {
+    // Always run a full scrypt verification — even for unknown emails —
+    // so response timing cannot reveal which addresses are registered.
+    const valid = await verifyPassword(password, profile?.passwordHash ?? DUMMY_PASSWORD_HASH);
+    if (!profile || !valid) {
       return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
     }
     const cookieStore = await cookies();

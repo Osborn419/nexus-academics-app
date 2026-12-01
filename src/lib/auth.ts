@@ -1,32 +1,25 @@
-import { createHash, randomBytes, scryptSync, timingSafeEqual, randomUUID } from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { passwordResetTokens, profiles, sessions } from "@/db/schema";
+import {
+  DUMMY_PASSWORD_HASH,
+  generateToken,
+  hashPassword,
+  hashToken,
+  verifyPassword,
+} from "@/lib/crypto";
 
 import { SESSION_COOKIE } from "@/lib/cookies";
 
 export { SESSION_COOKIE };
+export { hashPassword, verifyPassword, hashToken, DUMMY_PASSWORD_HASH };
+
 const SESSION_DAYS = 30;
 const RESET_MINUTES = 60;
 
 /* ---------------------------------------------------------- password utils */
-
-export function hashPassword(password: string): string {
-  const salt = randomBytes(16).toString("hex");
-  const derived = scryptSync(password, salt, 64).toString("hex");
-  return `scrypt$${salt}$${derived}`;
-}
-
-export function verifyPassword(password: string, stored: string): boolean {
-  const parts = stored.split("$");
-  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
-  const [, salt, expectedHex] = parts;
-  const a = Buffer.from(scryptSync(password, salt, 64).toString("hex"), "hex");
-  const b = Buffer.from(expectedHex, "hex");
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 export function validatePassword(password: string): string | null {
   if (password.length < 8) return "Use at least 8 characters.";
@@ -47,10 +40,17 @@ export function displayNameFor(name: string): string {
 
 /* ----------------------------------------------------------------- sessions */
 
+/**
+ * Sessions are stored as SHA-256 digests of the cookie token. A database
+ * leak therefore cannot be replayed as a login. Sessions created before this
+ * change stored the raw token; they are still honoured and are upgraded to
+ * the hashed form the first time they are seen (so nobody is logged out by
+ * the security fix).
+ */
 export async function createSession(profileId: number): Promise<string> {
-  const token = randomBytes(32).toString("hex");
+  const token = generateToken(32);
   await db.insert(sessions).values({
-    token,
+    token: hashToken(token),
     profileId,
     expiresAt: new Date(Date.now() + SESSION_DAYS * 86_400_000),
   });
@@ -58,7 +58,8 @@ export async function createSession(profileId: number): Promise<string> {
 }
 
 export async function destroySession(token: string | undefined): Promise<void> {
-  if (token) await db.delete(sessions).where(eq(sessions.token, token));
+  if (!token) return;
+  await db.delete(sessions).where(inArray(sessions.token, [hashToken(token), token]));
 }
 
 export type Profile = {
@@ -75,6 +76,7 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
+  const hashed = hashToken(token);
   const rows = await db
     .select({
       id: profiles.id,
@@ -82,15 +84,25 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
       email: profiles.email,
       displayName: profiles.displayName,
       role: profiles.role,
-      token: sessions.token,
+      storedToken: sessions.token,
     })
     .from(sessions)
     .innerJoin(profiles, eq(sessions.profileId, profiles.id))
-    .where(and(eq(sessions.token, token), gt(sessions.expiresAt, new Date())))
+    .where(and(inArray(sessions.token, [hashed, token]), gt(sessions.expiresAt, new Date())))
     .limit(1);
 
   const row = rows[0];
   if (!row) return null;
+
+  // Legacy plaintext session: upgrade it to the hashed form in place.
+  if (row.storedToken === token && row.storedToken !== hashed) {
+    try {
+      await db.update(sessions).set({ token: hashed }).where(eq(sessions.token, token));
+    } catch {
+      // Best-effort: the session keeps working either way.
+    }
+  }
+
   return { id: row.id, name: row.name, email: row.email, displayName: row.displayName, role: row.role };
 });
 
@@ -106,17 +118,13 @@ export async function adminExists(): Promise<boolean> {
 /* ------------------------------------------------------------ reset tokens */
 
 export async function createPasswordResetToken(profileId: number): Promise<string> {
-  const token = randomUUID().replace(/-/g, "") + randomBytes(16).toString("hex");
+  const token = generateToken(32);
   await db.insert(passwordResetTokens).values({
     token: hashToken(token),
     profileId,
     expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000),
   });
   return token;
-}
-
-export function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
 }
 
 export async function consumePasswordResetToken(

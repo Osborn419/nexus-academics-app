@@ -412,3 +412,17 @@ export const settings = pgTable("settings", {
   value: text("value").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ------------------------------------------------------------- rate limits */
+
+/**
+ * Fixed-window counters for authentication endpoints. Keys look like
+ * "login:1.2.3.4:user@example.com". Database-backed because serverless
+ * instances cannot share in-memory counters. Expired rows are cleaned up
+ * opportunistically by the limiter itself.
+ */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+});

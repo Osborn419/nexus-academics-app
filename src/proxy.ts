@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { pool } from "@/db";
 import { SESSION_COOKIE } from "@/lib/cookies";
 
@@ -29,12 +30,16 @@ type SessionState = "admin" | "student" | "none";
 async function sessionState(token: string | undefined): Promise<SessionState> {
   if (!token) return "none";
   try {
+    // Sessions are stored as SHA-256 digests; the raw form is still accepted
+    // for sessions created before the hashing change (upgraded lazily by
+    // getCurrentProfile in src/lib/auth.ts).
+    const hashed = createHash("sha256").update(token).digest("hex");
     const result = await pool.query(
       `select p.role from sessions s
        join profiles p on p.id = s.profile_id
-       where s.token = $1 and s.expires_at > now()
+       where s.token in ($1, $2) and s.expires_at > now()
        limit 1`,
-      [token],
+      [hashed, token],
     );
     if (result.rows.length === 0) return "none";
     return result.rows[0].role === "admin" ? "admin" : "student";

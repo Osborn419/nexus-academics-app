@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { courses, files, materials } from "@/db/schema";
 import { isAdmin } from "@/lib/admin-guard";
-import { detectKind } from "@/lib/materials";
+import { detectKind, mimeFromFilename } from "@/lib/materials";
 import { site } from "@/config/site";
 import { blobConfigured, isAllowedBlobUrl, maxUploadBytes } from "@/lib/uploads";
 import { eq } from "drizzle-orm";
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     const created = await db.transaction(async (tx) => {
       const [file] = await tx.insert(files).values({
         filename,
-        mimeType: "application/octet-stream",
+        mimeType: mimeFromFilename(filename),
         sizeBytes: size,
         storage: "blob",
         publicUrl: blobUrl,
