@@ -92,7 +92,13 @@ export async function getMaterialsByWeek(week: number) {
 }
 
 export async function getWeekCounts() {
-  const rows = await db.select({ week: materials.week, value: count() }).from(materials).groupBy(materials.week);
+  // Only published materials: draft counts previously leaked into the public
+  // weeks page and disagreed with the published-only week listings.
+  const rows = await db
+    .select({ week: materials.week, value: count() })
+    .from(materials)
+    .where(eq(materials.published, true))
+    .groupBy(materials.week);
   const map = new Map<number, number>();
   for (const row of rows) if (row.week !== null) map.set(row.week, Number(row.value));
   return map;

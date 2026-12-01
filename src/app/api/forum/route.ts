@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { forumReplies, forumThreads, forumReports } from "@/db/schema";
+import { courses, forumReplies, forumThreads, forumReports } from "@/db/schema";
 import { requireApiProfile, requireApiAdmin } from "@/lib/admin-guard";
 import { eq } from "drizzle-orm";
 
@@ -27,10 +27,22 @@ export async function POST(request: Request) {
     const content = (payload.body ?? "").trim().slice(0, 4000);
     if (title.length < 4) return NextResponse.json({ error: "Give the thread a proper title." }, { status: 400 });
     if (content.length < 3) return NextResponse.json({ error: "Write a little more — what do you need?" }, { status: 400 });
-    const courseId = payload.courseId ? Number(payload.courseId) : null;
+    // Validate the course reference before inserting: a dangling courseId
+    // previously surfaced as an unhandled foreign-key violation (HTTP 500).
+    let courseId: number | null = null;
+    const rawCourseId = payload.courseId as unknown;
+    if (rawCourseId !== undefined && rawCourseId !== null && rawCourseId !== 0 && rawCourseId !== "") {
+      const parsed = Number(rawCourseId);
+      if (!Number.isInteger(parsed) || parsed < 1) {
+        return NextResponse.json({ error: "Invalid course." }, { status: 400 });
+      }
+      const course = await db.select({ id: courses.id }).from(courses).where(eq(courses.id, parsed)).limit(1);
+      if (!course[0]) return NextResponse.json({ error: "That course does not exist." }, { status: 400 });
+      courseId = parsed;
+    }
     const [thread] = await db
       .insert(forumThreads)
-      .values({ courseId: courseId && Number.isFinite(courseId) ? courseId : null, authorId: profile!.id, title, body: content })
+      .values({ courseId, authorId: profile!.id, title, body: content })
       .returning({ id: forumThreads.id });
     return NextResponse.json({ ok: true, id: thread.id });
   }

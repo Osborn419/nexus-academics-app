@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { randomInt } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ClipboardCheck, Clock, Info, ShieldCheck, Sparkles } from "lucide-react";
 import { QuizPlayer } from "@/components/quiz-player";
 import { getCourseById, getQuizById, getAttempts } from "@/lib/queries";
 import { getCurrentProfile } from "@/lib/auth";
+import { secureShuffle } from "@/lib/shuffle";
 
 export const dynamic = "force-dynamic";
 
@@ -40,11 +40,7 @@ export default async function QuizPage({
   const previous = isExam ? await getAttempts(quiz.id, profile.id) : [];
 
   // Randomise question order for every sitting (answers are always marked server-side).
-  const shuffled = [...quiz.questions];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1);
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
+  const shuffled = secureShuffle(quiz.questions);
 
   return (
     <div className="space-y-8 pt-6">
@@ -107,7 +103,7 @@ export default async function QuizPage({
         courseTitle={course?.title ?? ""}
         studentName={profile.displayName}
         modeLabel={isExam ? "Formal examination" : "Practice quiz"}
-        questions={quiz.questions.map((question) => ({
+        questions={shuffled.map((question) => ({
           id: question.id,
           prompt: question.prompt,
           type: question.type as "single" | "multiple" | "boolean" | "short",
