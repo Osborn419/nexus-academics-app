@@ -45,7 +45,9 @@ the owner must create real content through the admin dashboard:
    `aws-*.pooler.supabase.com`). Serverless functions must NOT use the direct
    `db.lreblnlicpiactqwgvle.supabase.co:5432` connection — each invocation opens
    fresh connections and the direct limit will be exhausted.
-   Append `sslmode=require` if not present.
+   TLS parameters in the URL are optional: the application sets TLS itself and
+   verifies the pooler against Supabase's published root CA
+   (`docs/DATABASE-TLS.md`), so a URI with or without `sslmode` works.
 3. Confirm `ADMIN_SETUP_TOKEN` is set (≥ 32 chars) for Production.
 4. Redeploy. Smoke-test: homepage renders with zero-counts, `/register` works,
    `/setup` creates the owner, rate limiting returns 429 after repeated failed

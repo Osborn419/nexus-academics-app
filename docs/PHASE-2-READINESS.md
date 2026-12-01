@@ -134,10 +134,11 @@ row counts) settled the open question about what production actually connects to
 5. Verify: `https://nexus-academics-app.vercel.app/courses` lists the 7 seeded courses and
    `/api/health` reports the database as reachable.
 
-Do **not** append `?sslmode=require` to the URI. The app applies TLS itself in
-`src/db/index.ts` (`ssl: { rejectUnauthorized: false }` for any non-local host); adding the
-parameter makes pg perform full chain verification against the pooler and the connection
-fails with `self-signed certificate in certificate chain` (observed in the build probe).
+The URI works with or without `?sslmode=…`: since the change in this branch, `src/db/tls.ts`
+strips TLS parameters from the URL, sets TLS itself, and verifies Supabase hosts against the
+bundled Supabase root CA (see `docs/DATABASE-TLS.md`). Before that change the parameter made pg
+perform full chain verification against an unknown root and the connection failed with
+`self-signed certificate in certificate chain` (observed in the build probe).
 
 ## 7. Recommended order once approved
 

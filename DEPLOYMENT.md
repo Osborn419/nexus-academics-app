@@ -41,7 +41,7 @@ Create:
 - user with normal read/write privileges
 - require TLS
 
-Copy the **pooled** connection URL. In Vercel it is normally added automatically as `DATABASE_URL`. For Supabase, use the transaction-pooled connection string and keep `?pgbouncer=true` in it.
+Copy the **pooled** connection URL and set it as `DATABASE_URL`. For Supabase use the transaction-pooled URI (port 6543, host `aws-*.pooler.supabase.com`, user `postgres.<project-ref>`). Keep `?pgbouncer=true` if the host asks for it. TLS parameters in the URL are ignored: `src/db/tls.ts` sets TLS itself and verifies the pooler against Supabase's published root CA — see `docs/DATABASE-TLS.md`.
 
 Do not expose a direct admin connection to the browser or client code.
 

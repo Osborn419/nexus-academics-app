@@ -9,8 +9,10 @@ Nexus Academics talks to plain PostgreSQL. Supabase's hosted PostgreSQL works
 as the application database:
 
 1. Create a Supabase project.
-2. Copy the **pooled** connection string (Project Settings → Database).
-   For the transaction pooler keep `?pgbouncer=true` in the URL.
+2. Copy the **pooled** connection string (Dashboard → Connect → Transaction
+   pooler: port 6543, host `aws-*.pooler.supabase.com`, user
+   `postgres.<project-ref>`). Not the direct host: it is IPv6-only and cannot be
+   reached from Vercel. Keep `?pgbouncer=true` if present.
 3. Set it as `DATABASE_URL` in Vercel/your server environment.
 4. Run the schema:
    ```bash
@@ -23,9 +25,13 @@ as the application database:
 
 The database layer already handles:
 
-- TLS for hosted (non-localhost) servers by default (`PGSSLMODE=require|no-verify|disable`);
+- TLS verification for hosted (non-localhost) servers, with Supabase's published
+  root CA bundled so the pooler chain verifies without disabling anything
+  (`docs/DATABASE-TLS.md`); `PGSSLMODE=disable|no-verify` exists only as an
+  explicit, documented opt-out;
 - connection pooling and timeouts;
-- `?pgbouncer=true` URLs.
+- `?pgbouncer=true` URLs, and URLs pasted with `?sslmode=…` (those TLS
+  parameters are stripped so the application's verified policy always wins).
 
 **Honest status:** the driver configuration is unit-verified and the app is
 tested against local PostgreSQL. It was **not** run against a live Supabase
