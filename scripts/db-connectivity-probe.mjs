@@ -2,9 +2,9 @@
  * TEMPORARY build-time diagnostic (removed once the connection is confirmed).
  *
  * Prints only non-secret facts about the database the deployment is configured
- * with: hostname, port, masked user, database name, and whether the catalogue
- * tables exist and how many rows they hold. The password never leaves the
- * environment and is never logged.
+ * with: hostname, port, masked user, database name, and how many rows the
+ * catalogue tables hold. The password never leaves the environment and is
+ * never logged.
  */
 import { Client } from "pg";
 
@@ -18,52 +18,65 @@ function describe(value) {
       port: u.port || "(default)",
       user: (u.username || "").replace(/^(.{3}).*(.{2})$/, "$1***$2"),
       database: (u.pathname || "/").slice(1),
-      ssl: /sslmode=/.test(u.search) ? "sslmode-param" : "default",
+      ssl: u.search || "(none)",
     };
   } catch {
     return { error: "unparseable or missing" };
   }
 }
 
-async function main() {
-  console.log(`DBPROBE|configured|${JSON.stringify(describe(url))}`);
-  if (!url) return;
+function variants(base) {
+  const out = [{ name: "as-configured", url: base }];
+  try {
+    const u = new URL(base);
+    if (u.searchParams.has("sslmode")) {
+      const stripped = new URL(base);
+      stripped.searchParams.delete("sslmode");
+      stripped.searchParams.delete("uselibpqcompat");
+      out.push({ name: "no-sslmode-param", url: stripped.toString() });
+      const compat = new URL(base);
+      compat.searchParams.set("uselibpqcompat", "true");
+      out.push({ name: "libpq-compat", url: compat.toString() });
+    }
+  } catch {
+    /* ignore */
+  }
+  return out;
+}
 
+async function probe(name, connectionString) {
   const client = new Client({
-    connectionString: url,
+    connectionString,
     connectionTimeoutMillis: 8000,
     statement_timeout: 8000,
     ssl: { rejectUnauthorized: false },
   });
-
   const started = Date.now();
   try {
     await client.connect();
-    const base = await client.query("select current_database() db, current_user usr, version() v");
-    console.log(`DBPROBE|connected|${Date.now() - started}ms|${JSON.stringify(base.rows[0]).slice(0, 220)}`);
-
-    const tables = await client.query(
-      `select table_name from information_schema.tables
-        where table_schema = 'public' and table_name in ('courses','materials','quizzes','questions','settings','academic_terms')
-        order by table_name`,
-    );
-    console.log(`DBPROBE|tables|${JSON.stringify(tables.rows.map((r) => r.table_name))}`);
-
-    for (const table of ["courses", "materials", "quizzes", "questions", "academic_terms"]) {
-      try {
-        const res = await client.query(`select count(*)::int n from ${table}`);
-        console.log(`DBPROBE|count|${table}|${res.rows[0].n}`);
-      } catch (error) {
-        console.log(`DBPROBE|count|${table}|ERROR|${String(error.message).slice(0, 90)}`);
-      }
+    const tables = ["courses", "materials", "quizzes", "questions", "academic_terms"];
+    const counts = {};
+    for (const table of tables) {
+      const res = await client.query(`select count(*)::int as n from public.${table}`);
+      counts[table] = res.rows[0].n;
     }
+    console.log(`DBPROBE|${name}|ok|${Date.now() - started}ms|${JSON.stringify(counts)}`);
   } catch (error) {
-    console.log(`DBPROBE|failed|${Date.now() - started}ms|${String(error.message).slice(0, 200)}`);
+    const message = String(error && error.message ? error.message : error).slice(0, 200);
+    console.log(`DBPROBE|${name}|failed|${Date.now() - started}ms|${message}`);
   } finally {
-    try {
-      await client.end();
-    } catch {}
+    await client.end().catch(() => {});
   }
 }
 
-main().catch((error) => console.log(`DBPROBE|crashed|${String(error.message).slice(0, 200)}`));
+async function main() {
+  console.log(`DBPROBE|configured|${JSON.stringify(describe(url))}`);
+  if (!url) return;
+  for (const variant of variants(url)) {
+    await probe(variant.name, variant.url);
+  }
+}
+
+main().catch((error) => {
+  console.log(`DBPROBE|fatal|${String(error && error.message).slice(0, 200)}`);
+});
