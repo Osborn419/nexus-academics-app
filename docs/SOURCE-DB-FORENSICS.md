@@ -3,6 +3,13 @@
 Prepared 2026-12-01, updated after the diagnostic-deployment review.
 Read-only investigation: nothing was migrated, deleted, merged, or repointed.
 
+> **RESOLVED 2026-12-01** — the questions in this file are now answered by direct
+> read-only connection to the database itself. Provider: **Neon, confirmed**.
+> Data: **zero rows in all 10 tables**. See `docs/RECOVERY-REPORT.md` for the
+> final report and `docs/legacy/ORIGINAL-DB-SCHEMA.sql` for the only surviving
+> artifact. This file is retained as the forensic record of how that was
+> established, including the parts that were inference at the time.
+
 Every statement below is tagged:
 
 - **CONFIRMED** — read directly from an authoritative record (Vercel API, Gmail provider
