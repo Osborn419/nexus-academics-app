@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { assignmentSubmissions } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getCurrentProfile } from "@/lib/auth";
+import { isStaffRole } from "@/lib/roles";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export async function GET(
   if (!submission) return new Response("Not found", { status: 404 });
 
   const isOwner = submission.profileId === profile.id;
-  const isAdmin = profile.role === "admin";
+  const isAdmin = isStaffRole(profile.role);
   if (!isOwner && !isAdmin) return new Response("Not authorised.", { status: 403 });
 
   let assignmentTitle = "";

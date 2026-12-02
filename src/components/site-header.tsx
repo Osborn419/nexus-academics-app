@@ -6,6 +6,7 @@ import { useState } from "react";
 import { GraduationCap, Menu, Bell, X, LogOut, UserRound, ShieldCheck } from "lucide-react";
 import { site, siteNav } from "@/config/site";
 import { initials } from "@/lib/format";
+import { isStaffRole } from "@/lib/roles";
 
 export interface HeaderUser {
   displayName: string;
@@ -61,7 +62,7 @@ export function SiteHeader({ user, unread }: { user: HeaderUser | null; unread: 
                 <Bell className="h-5 w-5" />
                 {unread > 0 ? <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-emerald-400 px-1 text-[9px] font-bold text-canvas">{unread > 9 ? "9+" : unread}</span> : null}
               </Link>
-              {user.role === "admin" || user.role === "owner" ? (
+              {isStaffRole(user.role) ? (
                 <Link href="/admin" className="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/20">
                   <ShieldCheck className="h-4 w-4" /> Admin
                 </Link>
@@ -105,7 +106,7 @@ export function SiteHeader({ user, unread }: { user: HeaderUser | null; unread: 
               <>
                 <li><Link href="/dashboard" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300"><Bell className="h-4 w-4 text-emerald-400/80" /> Dashboard {unread > 0 ? `· ${unread} new` : ""}</Link></li>
                 <li><Link href="/profile" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300"><UserRound className="h-4 w-4 text-emerald-400/80" /> Profile &amp; settings</Link></li>
-                {user.role === "admin" || user.role === "owner" ? <li><Link href="/admin" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-amber-200"><ShieldCheck className="h-4 w-4" /> Administrator</Link></li> : null}
+                {isStaffRole(user.role) ? <li><Link href="/admin" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-amber-200"><ShieldCheck className="h-4 w-4" /> Administrator</Link></li> : null}
                 <li><button type="button" onClick={() => void signOut()} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-400"><LogOut className="h-4 w-4" /> Sign out</button></li>
               </>
             ) : (

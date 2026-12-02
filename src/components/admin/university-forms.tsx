@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
+import { roleLabel } from "@/lib/roles";
 
 /** Shared plumbing for the university administration forms. */
 function usePost() {
@@ -623,10 +624,10 @@ export function RoleSelect({
 }) {
   const { post, busy, error } = usePost();
   if (role === "owner") {
-    return <span className="rounded-lg bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300 ring-1 ring-amber-400/25">Owner</span>;
+    return <span className="rounded-lg bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300 ring-1 ring-amber-400/25">{roleLabel(role)}</span>;
   }
   if (!viewerIsOwner) {
-    return <span className="text-xs capitalize text-slate-400">{role}</span>;
+    return <span className="text-xs capitalize text-slate-400">{roleLabel(role)}</span>;
   }
   return (
     <span className="inline-flex items-center gap-2">

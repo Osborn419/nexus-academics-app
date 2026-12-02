@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { SetupForm } from "@/components/auth-forms";
 import { adminExists, getCurrentProfile } from "@/lib/auth";
+import { isStaffRole } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ export const metadata = { title: "Set up administrator" };
 
 export default async function SetupPage() {
   const [profile, hasAdmin] = await Promise.all([getCurrentProfile(), adminExists()]);
-  if (profile) redirect(profile.role === "admin" ? "/admin" : "/dashboard");
+  if (profile) redirect(isStaffRole(profile.role) ? "/admin" : "/dashboard");
   if (hasAdmin) redirect("/login?next=/admin");
 
   return (

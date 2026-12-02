@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, MessagesSquare } from "lucide-react";
 import { ReplyForm, ReportButton } from "@/components/forum-forms";
 import { getCurrentProfile } from "@/lib/auth";
+import { isModeratorRole } from "@/lib/roles";
 import { getForumReplies, getForumThread } from "@/lib/queries";
 import { formatDate } from "@/lib/format";
 
@@ -16,7 +17,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   const [profile, row] = await Promise.all([getCurrentProfile(), getForumThread(threadId)]);
   if (!row) notFound();
 
-  const includeHidden = profile?.role === "admin";
+  const includeHidden = isModeratorRole(profile?.role);
   const replies = await getForumReplies(threadId, includeHidden);
 
   return (

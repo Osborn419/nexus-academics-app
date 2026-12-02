@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { LogIn } from "lucide-react";
 import { LoginForm } from "@/components/auth-forms";
 import { getCurrentProfile } from "@/lib/auth";
+import { isStaffRole } from "@/lib/roles";
 import { site } from "@/config/site";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export const metadata = { title: "Sign in" };
 
 export default async function LoginPage() {
   const profile = await getCurrentProfile();
-  if (profile) redirect(profile.role === "admin" ? "/admin" : "/dashboard");
+  if (profile) redirect(isStaffRole(profile.role) ? "/admin" : "/dashboard");
 
   return (
     <div className="mx-auto max-w-md pt-14">
