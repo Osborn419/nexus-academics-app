@@ -12,6 +12,7 @@ import {
 } from "@/lib/crypto";
 
 import { SESSION_COOKIE } from "@/lib/cookies";
+import { isStaffRole } from "@/lib/roles";
 
 export { SESSION_COOKIE };
 export { hashPassword, verifyPassword, hashToken, DUMMY_PASSWORD_HASH };
@@ -70,15 +71,9 @@ export type Profile = {
   role: "student" | "moderator" | "admin" | "owner" | string;
 };
 
-/** Staff roles get full administrative access to the dashboard and admin APIs. */
-export function isStaffRole(role: string | null | undefined): boolean {
-  return role === "owner" || role === "admin";
-}
-
-/** Moderators (and staff) may moderate forum content. */
-export function isModeratorRole(role: string | null | undefined): boolean {
-  return role === "moderator" || isStaffRole(role);
-}
+// Role vocabulary lives in src/lib/roles.ts (pure, so client components and
+// tests can import it too) and is re-exported here for existing call sites.
+export { isModeratorRole, isStaffRole } from "./roles";
 
 /** Current profile — one query per request thanks to React cache(). */
 export const getCurrentProfile = cache(async (): Promise<Profile | null> => {

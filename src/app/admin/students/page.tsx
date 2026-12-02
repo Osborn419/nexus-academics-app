@@ -5,6 +5,7 @@ import { AdminNav } from "@/components/admin/nav";
 import { StudentActions } from "@/components/admin/simple-forms";
 import { RoleSelect } from "@/components/admin/university-forms";
 import { isAdminProfile, getSessionProfile } from "@/lib/admin-guard";
+import { isStaffRole, roleLabel } from "@/lib/roles";
 import { db } from "@/db";
 import { attempts, profiles } from "@/db/schema";
 import { formatDate } from "@/lib/format";
@@ -32,6 +33,13 @@ export default async function AdminStudentsPage() {
     .from(profiles)
     .orderBy(desc(profiles.createdAt));
 
+  // Count by capability rather than by a single role name, so the owner is not
+  // silently omitted from the staff total.
+  const studentCount = students.filter((s) => s.role === "student").length;
+  const staffCount = students.filter((s) => isStaffRole(s.role)).length;
+  const moderatorCount = students.filter((s) => s.role === "moderator").length;
+  const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
   return (
     <div className="space-y-6 pt-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -39,8 +47,9 @@ export default async function AdminStudentsPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400/90">Students</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">Manage accounts</h1>
           <p className="mt-2 max-w-xl text-sm text-slate-400">
-            {students.filter((s) => s.role === "student").length} students and{" "}
-            {students.filter((s) => s.role === "admin").length} administrator. Emails are private to this page.
+            {plural(studentCount, "student", "students")},{" "}
+            {plural(staffCount, "staff member", "staff members")} and{" "}
+            {plural(moderatorCount, "moderator", "moderators")}. Emails are private to this page.
           </p>
         </div>
         <AdminNav />
@@ -63,7 +72,7 @@ export default async function AdminStudentsPage() {
                 <td className="px-4 py-3">
                   <span className="block font-medium text-slate-100">
                     {student.displayName}
-                    {student.role !== "student" ? <span className="ml-2 rounded bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">{student.role}</span> : null}
+                    {student.role !== "student" ? <span className="ml-2 rounded bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">{roleLabel(student.role)}</span> : null}
                   </span>
                   <span className="text-xs text-slate-500">{student.name}</span>
                 </td>

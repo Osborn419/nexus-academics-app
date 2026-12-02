@@ -11,6 +11,7 @@ import {
 import { redirect } from "next/navigation";
 import { getAttemptById, getQuizById } from "@/lib/queries";
 import { getCurrentProfile } from "@/lib/auth";
+import { isStaffRole } from "@/lib/roles";
 import { formatDuration, gradeLabel, percent } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,7 @@ export default async function ResultPage({
   const profile = await getCurrentProfile();
   if (!profile) redirect(`/login?next=/quizzes/${id}/result/${attemptId}`);
   const isOwner = attempt.profileId !== null && attempt.profileId === profile.id;
-  if (!isOwner && profile.role !== "admin") redirect("/leaderboard");
+  if (!isOwner && !isStaffRole(profile.role)) redirect("/leaderboard");
 
   const answers = (attempt.answers ?? {}) as Record<string, unknown>;
   const results = (attempt.results ?? {}) as Record<string, boolean>;
