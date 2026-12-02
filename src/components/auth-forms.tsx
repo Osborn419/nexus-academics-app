@@ -128,7 +128,7 @@ export function SetupForm() {
     setLoading(true);
     setError("");
     try {
-      const data = await postAuth("setup", { name, email, password });
+      const data = await postAuth("setup", { name, email, password, setupToken: setupToken.trim() });
       router.push(data.redirect || "/admin");
       router.refresh();
     } catch (error) {
@@ -150,6 +150,23 @@ export function SetupForm() {
       <label className="block text-sm">
         <span className="font-medium text-slate-300">Administrator password</span>
         <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters, with letters and numbers" className={inputClass} />
+      </label>
+      <label className="block text-sm">
+        <span className="font-medium text-slate-300">Setup token</span>
+        <input
+          type="password"
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={setupToken}
+          onChange={(e) => setSetupToken(e.target.value)}
+          placeholder="The ADMIN_SETUP_TOKEN stored on the server"
+          className={inputClass}
+        />
+        <span className="mt-1 block text-xs text-slate-500">
+          Paste it exactly as stored. Leading or trailing spaces are ignored.
+        </span>
       </label>
       <p className="text-xs text-amber-200/80">
         This page works exactly once — after your administrator account is created it closes for good. Keep the password private.
